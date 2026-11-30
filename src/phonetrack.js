@@ -2,8 +2,6 @@
  * SPDX-FileCopyrightText: 2017 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-// if we want to use d3 (but it's already exposed to leaflet-elevations with webpack plugin)
-// import * as d3 from 'd3'
 import $ from 'jquery'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -15,6 +13,14 @@ import { LocateControl } from 'leaflet.locatecontrol'
 import 'leaflet.locatecontrol/dist/L.Control.Locate.min.css'
 import '@raruto/leaflet-elevation/dist/leaflet-elevation.js'
 import '@raruto/leaflet-elevation/dist/leaflet-elevation.css'
+// handlers are passed as functions to L.control.elevation() because the plugin
+// otherwise lazy-loads them at runtime with URLs that do not resolve in a bundle
+import { Distance } from '@raruto/leaflet-elevation/src/handlers/distance.js'
+import { Time } from '@raruto/leaflet-elevation/src/handlers/time.js'
+import { Altitude } from '@raruto/leaflet-elevation/src/handlers/altitude.js'
+import { Slope } from '@raruto/leaflet-elevation/src/handlers/slope.js'
+import { Speed } from '@raruto/leaflet-elevation/src/handlers/speed.js'
+import { Acceleration } from '@raruto/leaflet-elevation/src/handlers/acceleration.js'
 import 'leaflet-mouse-position/src/L.Control.MousePosition.js'
 import 'leaflet-mouse-position/src/L.Control.MousePosition.css'
 import 'leaflet-easybutton/src/easy-button.js'
@@ -39,6 +45,12 @@ import '../css/phonetrack.scss'
 const hotlinePlugin = hotlinePluginImport?.default ?? hotlinePluginImport
 if (typeof hotlinePlugin === 'function') {
 	hotlinePlugin(L)
+}
+
+// the elevation control fetches its toggle button icon with a runtime fetch
+// whose relative URL does not resolve in a bundle, so point it at a real app asset
+if (typeof L.Control.Elevation === 'function') {
+	L.Control.Elevation.prototype.__btnIcon = new URL(imagePath('phonetrack', 'elevation'), window.location.origin).toString()
 }
 
 (function($) {
@@ -4211,8 +4223,18 @@ if (typeof hotlinePlugin === 'function') {
 			// collapsed: true,
 			detached: false,
 			followMarker: false,
-			lazyLoadJS: false,
 			theme: 'steelblue-theme',
+			// 1.x defaults: chart collapses when the mouse leaves it
+			autohide: !L.Browser.mobile,
+			// handlers are given as functions to avoid runtime lazy-loading
+			handlers: [Distance, Time, Altitude, Slope, Speed, Acceleration],
+			// 1.x default options kept: no time axis, no track gradient,
+			// no distance markers, edge scale or almostOver integration
+			time: false,
+			hotline: false,
+			distanceMarkers: false,
+			edgeScale: false,
+			almostOver: false,
 		})
 		el.addTo(phonetrack.map)
 
@@ -4242,7 +4264,9 @@ if (typeof hotlinePlugin === 'function') {
 				data.geometry.coordinates[j][2] = elevation
 			}
 
-			el.addData(data, layers[i])
+			// no layer reference: the control would remove these layers from the
+			// map when it is cleared, while phonetrack keeps managing them itself
+			el.addData(data)
 		}
 
 		phonetrack.elevationControl = el
