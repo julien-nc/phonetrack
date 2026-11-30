@@ -6,7 +6,6 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { hexToDarkerHex } from './utils.js'
 import '../css/maplibre.scss'
-import '@nextcloud/dialogs/style.css'
 
 if (!OCA.Phonetrack) {
 	OCA.Phonetrack = {}
