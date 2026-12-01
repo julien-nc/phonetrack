@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
-- The "month" automatic purge is now aligned on month boundaries: it deletes points older than the beginning of the previous month (in the server timezone) instead of a rolling 31 days, so the previous and current months are always kept @julien-nc [#189](https://github.com/julien-nc/phonetrack/issues/189)
+- The automatic purge values "day", "week" and "month" are now aligned on period boundaries: they delete points older than the beginning of the previous period (in the server timezone), matching the equivalent automatic export window, so the previous and current periods are always kept @julien-nc [#189](https://github.com/julien-nc/phonetrack/issues/189)
 
 ## 1.6.1 – 2026-11-13
 

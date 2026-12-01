@@ -108,28 +108,19 @@ class SessionService {
 		throw new \Exception('Impossible to create export directory');
 	}
 
+	/**
+	 * purge points of sessions with an auto purge value
+	 * triggered by the NC cron job, after the auto export
+	 *
+	 * the purge boundary is the min timestamp of the auto export window
+	 * of the same period, so the previous and the current period
+	 * are always kept
+	 */
 	private function cronAutoPurge() {
-		date_default_timezone_set('UTC');
-		foreach (['day' => '1', 'week' => '7'] as $s => $nbDays) {
-			$now = new DateTime();
-			$now->modify('-' . $nbDays . ' day');
-			$this->purgePointsOfSessionsWithAutopurge($s, $now->getTimestamp());
+		$periods = $this->getPeriodWindows();
+		foreach (['day' => 'daily', 'week' => 'weekly', 'month' => 'monthly'] as $s => $exportType) {
+			$this->purgePointsOfSessionsWithAutopurge($s, $periods[$exportType]['min']);
 		}
-
-		// the month purge is aligned on month boundaries:
-		// delete everything older than the beginning of the previous month
-		// so the previous month and the current one are always kept
-		// the timestamp is computed in the server timezone, like the month
-		// window of the monthly auto export, so exported and purged ranges match
-		$dtz = ini_get('date.timezone');
-		if ($dtz === '') {
-			$dtz = 'UTC';
-		}
-		date_default_timezone_set($dtz);
-		$previousMonthStart = new DateTime('first day of previous month');
-		$previousMonthStart->setTime(0, 0);
-		$this->purgePointsOfSessionsWithAutopurge('month', $previousMonthStart->getTimestamp());
-		date_default_timezone_set('UTC');
 	}
 
 	private function purgePointsOfSessionsWithAutopurge(string $autopurgeValue, int $timestamp) {
@@ -150,89 +141,81 @@ class SessionService {
 	}
 
 	/**
-	 * auto export
-	 * triggered by NC cron job
-	 *
-	 * export sessions
+	 * compute the min/max timestamps and export file suffixes
+	 * of the last day, week and month, in the server timezone
+	 * used by both the auto export and the auto purge so their ranges always match
 	 */
-	public function cronAutoExport(): \Generator {
+	private function getPeriodWindows(): array {
 		$dtz = ini_get('date.timezone');
 		if ($dtz === '') {
 			$dtz = 'UTC';
 		}
 		date_default_timezone_set($dtz);
-		$userNames = [];
 
 		// last day
 		$now = new DateTime();
-		$y = $now->format('Y');
-		$m = $now->format('m');
-		$d = $now->format('d');
-
 		// get beginning of today
-		$dateMaxDay = new DateTime($y . '-' . $m . '-' . $d);
+		$dateMaxDay = new DateTime($now->format('Y-m-d'));
 		$maxDayTimestamp = $dateMaxDay->getTimestamp();
 		$minDayTimestamp = $maxDayTimestamp - (24 * 60 * 60);
-
-		$dateMaxDay->modify('-1 day');
-		$dailySuffix = '_daily_' . $dateMaxDay->format('Y-m-d');
+		$dailySuffix = '_daily_' . $dateMaxDay->modify('-1 day')->format('Y-m-d');
 
 		// last week
 		$now = new DateTime();
 		while (intval($now->format('N')) !== 1) {
 			$now->modify('-1 day');
 		}
-		$y = $now->format('Y');
-		$m = $now->format('m');
-		$d = $now->format('d');
-		$dateWeekMax = new DateTime($y . '-' . $m . '-' . $d);
+		$dateWeekMax = new DateTime($now->format('Y-m-d'));
 		$maxWeekTimestamp = $dateWeekMax->getTimestamp();
 		$minWeekTimestamp = $maxWeekTimestamp - (7 * 24 * 60 * 60);
-		$dateWeekMin = new DateTime($y . '-' . $m . '-' . $d);
-		$dateWeekMin->modify('-7 day');
-		$weeklySuffix = '_weekly_' . $dateWeekMin->format('Y-m-d');
+		$weeklySuffix = '_weekly_' . $dateWeekMax->modify('-7 day')->format('Y-m-d');
 
 		// last month
 		$now = new DateTime();
 		while (intval($now->format('d')) !== 1) {
 			$now->modify('-1 day');
 		}
-		$y = $now->format('Y');
-		$m = $now->format('m');
-		$d = $now->format('d');
-		$dateMonthMax = new DateTime($y . '-' . $m . '-' . $d);
+		$dateMonthMax = new DateTime($now->format('Y-m-d'));
 		$maxMonthTimestamp = $dateMonthMax->getTimestamp();
 		$now->modify('-1 day');
 		while (intval($now->format('d')) !== 1) {
 			$now->modify('-1 day');
 		}
-		$y = (int)$now->format('Y');
-		$m = (int)$now->format('m');
-		$d = (int)$now->format('d');
-		$dateMonthMin = new DateTime($y . '-' . $m . '-' . $d);
+		$dateMonthMin = new DateTime($now->format('Y-m-d'));
 		$minMonthTimestamp = $dateMonthMin->getTimestamp();
 		$monthlySuffix = '_monthly_' . $dateMonthMin->format('Y-m');
 
-		$weekFilters = [
-			'timestamp' => [
-				'min' => $minWeekTimestamp,
-				'max' => $maxWeekTimestamp,
-			],
-		];
-		$dayFilters = [
-			'timestamp' => [
+		date_default_timezone_set('UTC');
+
+		return [
+			'daily' => [
 				'min' => $minDayTimestamp,
 				'max' => $maxDayTimestamp,
+				'suffix' => $dailySuffix,
 			],
-		];
-		$monthFilters = [
-			'timestamp' => [
+			'weekly' => [
+				'min' => $minWeekTimestamp,
+				'max' => $maxWeekTimestamp,
+				'suffix' => $weeklySuffix,
+			],
+			'monthly' => [
 				'min' => $minMonthTimestamp,
 				'max' => $maxMonthTimestamp,
+				'suffix' => $monthlySuffix,
 			],
 		];
+	}
 
-		date_default_timezone_set('UTC');
+	/**
+	 * auto export
+	 * triggered by NC cron job
+	 *
+	 * export sessions
+	 */
+	public function cronAutoExport(): \Generator {
+		$userNames = [];
+
+		$periods = $this->getPeriodWindows();
 
 		$phonetrackUserIds = $this->sessionMapper->getUserIds();
 
@@ -266,15 +249,18 @@ class SessionService {
 					$dbexportType = $session->getAutoexport();
 					// export if autoexport is set
 					if ($dbexportType !== 'no') {
-						$suffix = $dailySuffix;
-						$filters = $dayFilters;
-						if ($dbexportType === 'weekly') {
-							$suffix = $weeklySuffix;
-							$filters = $weekFilters;
-						} elseif ($dbexportType === 'monthly') {
-							$suffix = $monthlySuffix;
-							$filters = $monthFilters;
-						}
+						$exportType = match ($dbexportType) {
+							'weekly', 'monthly' => $dbexportType,
+							default => 'daily',
+						};
+						$period = $periods[$exportType];
+						$suffix = $period['suffix'];
+						$filters = [
+							'timestamp' => [
+								'min' => $period['min'],
+								'max' => $period['max'],
+							],
+						];
 						$dir = $this->getOrCreateExportDir($userId);
 						// check if file already exists
 						$exportName = $dbname . $suffix . '.gpx';
