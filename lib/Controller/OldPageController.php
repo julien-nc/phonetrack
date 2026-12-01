@@ -170,8 +170,10 @@ class OldPageController extends Controller {
 			$domain = str_replace('{s}', '*', $domain);
 			if ($scheme === 'http') {
 				$csp->addAllowedImageDomain('http://' . $domain);
+				$csp->addAllowedConnectDomain('http://' . $domain);
 			} else {
 				$csp->addAllowedImageDomain('https://' . $domain);
+				$csp->addAllowedConnectDomain('https://' . $domain);
 			}
 		}
 	}

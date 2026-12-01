@@ -40,6 +40,7 @@
 	"dependencies": {
 		"@fortawesome/fontawesome-free": "^7.0.1",
 		"@maplibre/maplibre-gl-geocoder": "^1.8.0",
+		"@maplibre/maplibre-gl-leaflet": "^0.1.4",
 		"@nextcloud/auth": "^2.5.1",
 		"@nextcloud/axios": "^2.1.0",
 		"@nextcloud/dialogs": "^8.0.0",
@@ -72,8 +73,6 @@
 		"leaflet-sidebar-v2": "^3.2.3",
 		"leaflet.locatecontrol": "^0.91.0",
 		"lodash": "^4.17.21",
-		"mapbox-gl": "2.4.1",
-		"mapbox-gl-leaflet": "^0.0.16",
 		"maplibre-gl": "^6.0.0",
 		"vue": "^3.5.17",
 		"vue-chartjs": "^5.3.2",

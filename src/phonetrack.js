@@ -5,9 +5,10 @@
 import $ from 'jquery'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import 'mapbox-gl/dist/mapbox-gl.js'
-import 'mapbox-gl/dist/mapbox-gl.css'
-import 'mapbox-gl-leaflet/leaflet-mapbox-gl.js'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import { setWorkerUrl } from 'maplibre-gl'
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import '@maplibre/maplibre-gl-leaflet'
 import kjua from 'kjua/dist/kjua.min.js'
 import { LocateControl } from 'leaflet.locatecontrol'
 import 'leaflet.locatecontrol/dist/L.Control.Locate.min.css'
@@ -46,6 +47,10 @@ const hotlinePlugin = hotlinePluginImport?.default ?? hotlinePluginImport
 if (typeof hotlinePlugin === 'function') {
 	hotlinePlugin(L)
 }
+
+// the default maplibre worker URL is resolved relative to the bundle and does not
+// resolve in a served app, point it at the app asset like the Vue map does
+setWorkerUrl(maplibreWorkerUrl)
 
 // the elevation control fetches its toggle button icon with a runtime fetch
 // whose relative URL does not resolve in a bundle, so point it at a real app asset
@@ -283,9 +288,8 @@ if (typeof L.Control.Elevation === 'function') {
 				})
 			} else if (type === 'mapbox') {
 				const token = $(this).attr('token')
-				baseLayers[sname] = L.mapboxGL({
-					accessToken: token || 'token',
-					style: surl,
+				baseLayers[sname] = L.maplibreGL({
+					...maplibreGLStyleOptions(surl, token),
 					minZoom: minz || 1,
 					maxZoom: maxz || 22,
 					attribution: sattrib,
@@ -323,9 +327,8 @@ if (typeof L.Control.Elevation === 'function') {
 			const surl = $(this).attr('url')
 			const token = $(this).attr('token')
 			const sattrib = $(this).attr('attribution') || ''
-			baseLayers[sname] = L.mapboxGL({
-				accessToken: token || 'token',
-				style: surl,
+			baseLayers[sname] = L.maplibreGL({
+				...maplibreGLStyleOptions(surl, token),
 				minZoom: 1,
 				maxZoom: 22,
 				attribution: sattrib,
@@ -835,6 +838,41 @@ if (typeof L.Control.Elevation === 'function') {
 
 	/// ///////////// USER TILE SERVERS /////////////////////
 
+	// MapLibre GL does not support the Mapbox-specific "mapbox://" URL scheme,
+	// so rewrite those URLs to the public Mapbox API endpoints to keep
+	// Mapbox-hosted styles working. transformRequest is applied to the style
+	// itself and to every resource it references (sprites, fonts, sources).
+	function maplibreGLStyleOptions(styleUrl, token) {
+		const options = { style: styleUrl }
+		if (!styleUrl.startsWith('mapbox://')) {
+			return options
+		}
+		options.transformRequest = (url, resourceType) => {
+			let newUrl = url
+			if (url.startsWith('mapbox://')) {
+				const path = url.slice('mapbox://'.length)
+				if (path.startsWith('styles/')) {
+					newUrl = 'https://api.mapbox.com/styles/v1/' + path.slice('styles/'.length)
+				} else if (path.startsWith('sprites/')) {
+					const match = path.match(/^sprites\/([^/]+)\/([^@.]+)(.*)$/)
+					newUrl = 'https://api.mapbox.com/styles/v1/' + (match ? match[1] + '/' + match[2] + '/sprite' + match[3] : path.slice('sprites/'.length))
+				} else if (path.startsWith('fonts/')) {
+					newUrl = 'https://api.mapbox.com/fonts/v1/' + path.slice('fonts/'.length)
+				} else {
+					newUrl = 'https://api.mapbox.com/v4/' + path
+					if (resourceType === 'Source' && !path.endsWith('.json')) {
+						newUrl += '.json'
+					}
+				}
+			}
+			if (token && newUrl.startsWith('https://api.mapbox.com/')) {
+				newUrl += (newUrl.includes('?') ? '&' : '?') + 'access_token=' + encodeURIComponent(token)
+			}
+			return { url: newUrl }
+		}
+		return options
+	}
+
 	function addTileServer(type) {
 		const sname = $('#' + type + 'servername').val()
 		const surl = $('#' + type + 'serverurl').val()
@@ -892,9 +930,8 @@ if (typeof L.Control.Elevation === 'function') {
 					phonetrack.controlLayers.addBaseLayer(newlayer, sname)
 					phonetrack.baseLayers[sname] = newlayer
 				} else if (type === 'mapboxtile') {
-					newlayer = L.mapboxGL({
-						accessToken: stoken || 'token',
-						style: surl,
+					newlayer = L.maplibreGL({
+						...maplibreGLStyleOptions(surl, stoken),
 						minZoom: 1,
 						maxZoom: 22,
 						attribution: '',
