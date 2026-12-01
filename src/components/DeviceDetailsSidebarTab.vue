@@ -389,6 +389,7 @@ export default {
 				+ this.exportFileName
 			const req = {
 				target: targetFilePath,
+				useNewUiFilters: true,
 			}
 			const url = generateUrl('/apps/phonetrack/session/{sessionId}/device/{deviceId}/export', {
 				sessionId: this.device.session_id,

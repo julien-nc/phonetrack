@@ -237,7 +237,7 @@ class PageController extends Controller {
 
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function downloadSession(int $sessionId): StreamTraversableResponse|TemplateResponse {
+	public function downloadSession(int $sessionId, ?bool $useNewUiFilters = null): StreamTraversableResponse|TemplateResponse {
 		try {
 			$session = $this->sessionMapper->getUserSessionById($this->userId, $sessionId);
 		} catch (DoesNotExistException $e) {
@@ -252,7 +252,7 @@ class PageController extends Controller {
 			$response->setStatus(Http::STATUS_NOT_FOUND);
 			return $response;
 		}
-		$chunks = $this->sessionService->getSessionGpxData($session, $this->userId);
+		$chunks = $this->sessionService->getSessionGpxData($session, $this->userId, $useNewUiFilters === true);
 		// TODO use OCP\AppFramework\Http\StreamTraversableResponse when phonetrack min supported NC version becomes 33
 		// OCA\PhoneTrack\Controller\StreamTraversableResponse is a copy of OCP\AppFramework\Http\StreamTraversableResponse
 		return new StreamTraversableResponse($chunks, Http::STATUS_OK, [
@@ -275,7 +275,7 @@ class PageController extends Controller {
 	 * @throws NoUserException
 	 */
 	#[NoAdminRequired]
-	public function exportDevice(int $sessionId, int $deviceId, string $target): DataResponse {
+	public function exportDevice(int $sessionId, int $deviceId, string $target, ?bool $useNewUiFilters = null): DataResponse {
 		try {
 			$session = $this->sessionMapper->getUserSessionById($this->userId, $sessionId);
 		} catch (DoesNotExistException $e) {
@@ -289,7 +289,10 @@ class PageController extends Controller {
 		if (str_contains($target, '..')) {
 			return new DataResponse(['error' => 'invalid_path'], Http::STATUS_BAD_REQUEST);
 		}
-		$exportPath = $this->sessionService->exportDevice($device, $this->userId, $target);
+		$filters = ($useNewUiFilters === true)
+			? $this->sessionService->getCurrentFiltersNewUi($this->userId)
+			: null;
+		$exportPath = $this->sessionService->exportDevice($device, $this->userId, $target, $filters);
 		return new DataResponse(['export_path' => $exportPath]);
 	}
 

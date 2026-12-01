@@ -267,6 +267,7 @@ export default {
 				name: this.session.name,
 				token: this.session.token,
 				target: targetFilePath,
+				useNewUiFilters: true,
 			}
 			const url = generateUrl('/apps/phonetrack/export')
 			axios.post(url, req).then((response) => {

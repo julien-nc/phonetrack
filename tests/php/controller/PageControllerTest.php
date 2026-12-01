@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\PhoneTrack\Controller;
 
+use OCA\PhoneTrack\Activity\ActivityManager;
 use OCA\PhoneTrack\AppInfo\Application;
 use OCA\PhoneTrack\Db\DeviceMapper;
 use OCA\PhoneTrack\Db\GeofenceMapper;
@@ -20,15 +21,21 @@ use OCA\PhoneTrack\Db\TileServerMapper;
 use OCA\PhoneTrack\Service\MapService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
+use OCP\Activity\IManager as IActivityManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\IOutput;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
 use OCP\IConfig;
+use OCP\IDBConnection;
 use OCP\IL10N;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCP\IUserManager;
+use OCP\Mail\IMailer;
+use OCP\Notification\IManager;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -347,6 +354,105 @@ class PageControllerTest extends TestCase {
 		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
 		$stored = $this->publicShareMapper->findByIdAndSessionToken($share['id'], $session['token']);
 		$this->assertEquals(['lasthours' => 3, 'timestampmin' => 100], json_decode($stored->getFilters(), true));
+	}
+
+	public function testDownloadAndExportWithNewUiFilters(): void {
+		$config = Server::get(IConfig::class);
+		$app = new Application();
+		$container = $app->getContainer();
+
+		$activityManager = new ActivityManager(
+			Server::get(IActivityManager::class),
+			$this->sessionService,
+			$this->sessionMapper,
+			Server::get(DeviceMapper::class),
+			$container->get(IL10N::class),
+			$container->get(IURLGenerator::class),
+			Server::get(LoggerInterface::class),
+			self::USER_1,
+		);
+		$logController = new LogController(
+			Application::APP_ID,
+			Server::get(IRequest::class),
+			$config,
+			Server::get(IAppConfig::class),
+			Server::get(IManager::class),
+			Server::get(IUserManager::class),
+			$container->get(IL10N::class),
+			Server::get(LoggerInterface::class),
+			$activityManager,
+			$this->sessionMapper,
+			Server::get(DeviceMapper::class),
+			Server::get(PointMapper::class),
+			Server::get(ProximMapper::class),
+			Server::get(GeofenceMapper::class),
+			Server::get(ShareMapper::class),
+			Server::get(IDBConnection::class),
+			Server::get(IMailer::class),
+			Server::get(IURLGenerator::class),
+			self::USER_1,
+		);
+
+		$userFolder = Server::get(IRootFolder::class)->getUserFolder(self::USER_1);
+
+		$session = $this->pageController->createSession('download-session-new-filters')->getData();
+		$token = $session['token'];
+
+		$timestamp = time();
+		$recentTs = $timestamp - 3600;
+		$oldTs = $timestamp - (86400 * 10);
+		$resp = $logController->logPost($token, 'devmanex', 4.46, 3.28, 100, $recentTs, 60, 10, 4, '');
+		$this->assertEquals(1, $resp->getData()['done']);
+		$deviceId = $resp->getData()['deviceId'];
+		$resp = $logController->logPost($token, 'devmanex', 4.5, 3.3, 110, $oldTs, 61, 11, 3, '');
+		$this->assertEquals(1, $resp->getData()['done']);
+
+		// enable the new UI filters, only the recent point is in the time range
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'applyfilters', 'true');
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'timestampmin', (string)($timestamp - (86400 * 5)));
+
+		$exportFilePath = '/downloadSessionDevice.gpx';
+		try {
+			// download with the new UI filters: only the recent point is exported
+			$response = $this->pageController->downloadSession($session['id'], true);
+			$content = $this->getStreamedResponseContent($response);
+			$this->assertEquals(1, substr_count($content, '<trkpt'));
+			$this->assertStringContainsString('<ele>100.00</ele>', $content);
+			$this->assertStringNotContainsString('<ele>110.00</ele>', $content);
+
+			// without the flag, the legacy filter storage is used
+			// no legacy filter value is set, so all points are exported
+			$response = $this->pageController->downloadSession($session['id']);
+			$content = $this->getStreamedResponseContent($response);
+			$this->assertEquals(2, substr_count($content, '<trkpt'));
+
+			// device export with the new UI filters
+			$resp = $this->pageController->exportDevice($session['id'], $deviceId, $exportFilePath, true);
+			$content = $userFolder->get($resp->getData()['export_path'])->getContent();
+			$this->assertEquals(1, substr_count($content, '<trkpt'));
+			$this->assertStringContainsString('<ele>100.00</ele>', $content);
+			$this->assertStringNotContainsString('<ele>110.00</ele>', $content);
+
+			// device export without the flag: all points
+			$resp = $this->pageController->exportDevice($session['id'], $deviceId, $exportFilePath);
+			$content = $userFolder->get($resp->getData()['export_path'])->getContent();
+			$this->assertEquals(2, substr_count($content, '<trkpt'));
+		} finally {
+			$this->deleteFilterUserValues(self::USER_1);
+			if ($userFolder->nodeExists($exportFilePath)) {
+				$userFolder->get($exportFilePath)->delete();
+			}
+		}
+	}
+
+	private function getStreamedResponseContent(StreamTraversableResponse $response): string {
+		$content = '';
+		$output = $this->createMock(IOutput::class);
+		$output->method('setOutput')->willReturnCallback(function (string $data) use (&$content) {
+			$content .= $data;
+		});
+		$response->callback($output);
+		return $content;
 	}
 
 	private function deleteFilterUserValues(string $userId): void {

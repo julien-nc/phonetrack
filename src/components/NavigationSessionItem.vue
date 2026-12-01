@@ -240,7 +240,7 @@ export default {
 			return generateUrl(
 				'/apps/phonetrack/session/{sessionId}/download',
 				{ sessionId: this.session.id },
-			)
+			) + '?useNewUiFilters=true'
 		},
 
 		allDevicesSelected() {

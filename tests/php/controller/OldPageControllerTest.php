@@ -2455,4 +2455,53 @@ class OldPageControllerTest extends TestCase {
 		$this->assertEquals(6, $done);
 	}
 
+	public function testExportWithNewUiFilters() {
+		$config = Server::get(IConfig::class);
+		$userFolder = Server::get(IRootFolder::class)->getUserFolder('test');
+
+		$resp = $this->pageController->createSession('sessionExportNewUiFilters');
+		$data = $resp->getData();
+		$token = $data['token'];
+
+		$timestamp = time();
+		$recentTs = $timestamp - 3600;
+		$oldTs = $timestamp - (86400 * 10);
+		$resp = $this->logController->logPost($token, 'devmanexnewui', 4.46, 3.28, 100, $recentTs, 60, 10, 4, '');
+		$this->assertEquals(1, $resp->getData()['done']);
+		$resp = $this->logController->logPost($token, 'devmanexnewui', 4.5, 3.3, 110, $oldTs, 61, 11, 3, '');
+		$this->assertEquals(1, $resp->getData()['done']);
+
+		// enable the new UI filters, only the recent point is in the time range
+		$config->setUserValue('test', Application::APP_ID, 'applyfilters', 'true');
+		$config->setUserValue('test', Application::APP_ID, 'timestampmin', (string)($timestamp - (86400 * 5)));
+		try {
+			// export with the new UI filters: only the recent point is exported
+			$resp = $this->pageController->export('sessionExportNewUiFilters', $token, '/sessionExportNewUiFilters.gpx', '', null, true);
+			$this->assertEquals(true, $resp->getData()['done']);
+			$content = $userFolder->get('/sessionExportNewUiFilters.gpx')->getContent();
+			$this->assertEquals(1, substr_count($content, '<trkpt'));
+			$this->assertStringContainsString('<ele>100.00</ele>', $content);
+			$this->assertStringNotContainsString('<ele>110.00</ele>', $content);
+
+			// without the flag, the legacy filter storage is used
+			// no legacy filter value is set, so all points are exported
+			$resp = $this->pageController->export('sessionExportNewUiFilters', $token, '/sessionExportNewUiFilters.gpx');
+			$this->assertEquals(true, $resp->getData()['done']);
+			$content = $userFolder->get('/sessionExportNewUiFilters.gpx')->getContent();
+			$this->assertEquals(2, substr_count($content, '<trkpt'));
+
+			// filters disabled: the flag must not apply any filter
+			$config->setUserValue('test', Application::APP_ID, 'applyfilters', 'false');
+			$resp = $this->pageController->export('sessionExportNewUiFilters', $token, '/sessionExportNewUiFilters.gpx', '', null, true);
+			$this->assertEquals(true, $resp->getData()['done']);
+			$content = $userFolder->get('/sessionExportNewUiFilters.gpx')->getContent();
+			$this->assertEquals(2, substr_count($content, '<trkpt'));
+		} finally {
+			foreach (['applyfilters', 'timestampmin'] as $key) {
+				$config->deleteUserValue('test', Application::APP_ID, $key);
+			}
+			$this->pageController->deleteSession($token);
+		}
+	}
+
 }

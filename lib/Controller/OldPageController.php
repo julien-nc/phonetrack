@@ -2522,12 +2522,12 @@ class OldPageController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function export(string $name, string $token, string $target, string $username = '', ?array $filterArray = null) {
+	public function export(string $name, string $token, string $target, string $username = '', ?array $filterArray = null, ?bool $useNewUiFilters = null) {
 		$warning = 0;
 		$done = false;
 		if ($this->userId !== null && $this->userId !== '') {
 			$userId = $this->userId;
-			$doneAndWarning = $this->sessionService->exportSession($name, $token, $target, $userId, $filterArray);
+			$doneAndWarning = $this->sessionService->exportSession($name, $token, $target, $userId, $filterArray, $useNewUiFilters === true);
 			$done = $doneAndWarning[0];
 			$warning = $doneAndWarning[1];
 		}

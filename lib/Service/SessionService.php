@@ -293,6 +293,7 @@ class SessionService {
 	 * @param Device $device
 	 * @param string $userId
 	 * @param string $target
+	 * @param array|null $filters
 	 * @return string the actual export path
 	 * @throws Exception
 	 * @throws InvalidPathException
@@ -301,7 +302,7 @@ class SessionService {
 	 * @throws LockedException
 	 * @throws NoUserException
 	 */
-	public function exportDevice(Device $device, string $userId, string $target): string {
+	public function exportDevice(Device $device, string $userId, string $target, ?array $filters = null): string {
 		if (str_ends_with($target, '/')) {
 			$target .= $device->getName();
 		}
@@ -321,8 +322,8 @@ class SessionService {
 		$fd = $file->fopen('w');
 		fwrite($fd, $gpxHeader);
 
-		$nbPoints = $this->deviceMapper->countPointsPerDevice($device->getId(), null);
-		$chunks = $this->getDeviceAsGpxTrk($device->getId(), $device->getName(), null, $nbPoints);
+		$nbPoints = $this->deviceMapper->countPointsPerDevice($device->getId(), $filters);
+		$chunks = $this->getDeviceAsGpxTrk($device->getId(), $device->getName(), $filters, $nbPoints);
 		foreach ($chunks as $chunk) {
 			fwrite($fd, $chunk);
 		}
@@ -333,7 +334,7 @@ class SessionService {
 		return $target;
 	}
 
-	public function exportSession(string $name, string $token, string $target, string $username = '', ?array $filters = null): array {
+	public function exportSession(string $name, string $token, string $target, string $username = '', ?array $filters = null, bool $useNewUiFilters = false): array {
 		date_default_timezone_set('UTC');
 		$done = false;
 		$warning = 0;
@@ -424,7 +425,9 @@ class SessionService {
 
 				// get filters
 				if ($filters === null) {
-					$filters = $this->getCurrentFilters2($userId);
+					$filters = $useNewUiFilters
+						? $this->getCurrentFiltersNewUi($userId)
+						: $this->getCurrentFilters2($userId);
 				}
 
 				// check if there are points in this session (with filters)
@@ -501,11 +504,13 @@ class SessionService {
 		return [$done, $warning];
 	}
 
-	public function getSessionGpxData(Session $session, string $userId): \Generator {
+	public function getSessionGpxData(Session $session, string $userId, bool $useNewUiFilters = false): \Generator {
 		$sessionId = $session->getId();
 		$devices = $this->deviceMapper->getDevicesWithPointsInSession($sessionId);
 
-		$filters = $this->getCurrentFilters2($userId);
+		$filters = $useNewUiFilters
+			? $this->getCurrentFiltersNewUi($userId)
+			: $this->getCurrentFilters2($userId);
 
 		// check if there are points in this session (with filters)
 		$sessionPointNumber = $this->sessionMapper->countPointsPerSession($sessionId, $filters);
@@ -735,6 +740,57 @@ class SessionService {
 			if (isset($options['batterymax']) && $options['batterymax'] !== '') {
 				$filters['batterylevel']['max'] = (int)$options['batterymax'];
 			}
+		}
+
+		return $filters;
+	}
+
+	/**
+	 * Get the point filters saved by the new UI.
+	 * They are stored as flat settings (timestampmin, altitudemin, lastdays, ...)
+	 * and returned in the nested format expected by the point DB queries.
+	 * The last day/hour/min filters define a rolling min timestamp,
+	 * computed from a fresh "now" each time this is called.
+	 *
+	 * @param string $userId
+	 * @return array|null null when filters are disabled
+	 */
+	public function getCurrentFiltersNewUi(string $userId): ?array {
+		$applyFilters = $this->config->getUserValue($userId, Application::APP_ID, 'applyfilters');
+		if ($applyFilters !== 'true') {
+			return null;
+		}
+
+		$filters = [];
+
+		foreach (['timestamp', 'satellites'] as $key) {
+			foreach (['min', 'max'] as $minMax) {
+				$value = $this->config->getUserValue($userId, Application::APP_ID, $key . $minMax);
+				if ($value !== '') {
+					$filters[$key][$minMax] = (int)$value;
+				}
+			}
+		}
+		foreach (['altitude', 'accuracy', 'speed', 'bearing', 'batterylevel'] as $key) {
+			foreach (['min', 'max'] as $minMax) {
+				$value = $this->config->getUserValue($userId, Application::APP_ID, $key . $minMax);
+				if ($value !== '') {
+					$filters[$key][$minMax] = (float)$value;
+				}
+			}
+		}
+
+		$lastTS = time();
+		$lastTSset = false;
+		foreach (['lastdays' => 24 * 3600, 'lasthours' => 3600, 'lastmins' => 60] as $key => $unitSeconds) {
+			$value = $this->config->getUserValue($userId, Application::APP_ID, $key);
+			if ($value !== '') {
+				$lastTS -= $unitSeconds * (int)$value;
+				$lastTSset = true;
+			}
+		}
+		if ($lastTSset && (!isset($filters['timestamp']['min']) || $lastTS > $filters['timestamp']['min'])) {
+			$filters['timestamp']['min'] = $lastTS;
 		}
 
 		return $filters;
