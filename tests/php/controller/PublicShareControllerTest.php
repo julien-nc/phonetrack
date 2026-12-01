@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * SPDX-FileCopyrightText: 2017 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\PhoneTrack\Controller;
+
+use OCA\PhoneTrack\AppInfo\Application;
+use OCA\PhoneTrack\Db\Device;
+use OCA\PhoneTrack\Db\DeviceMapper;
+use OCA\PhoneTrack\Db\PointMapper;
+use OCA\PhoneTrack\Db\PublicShare;
+use OCA\PhoneTrack\Db\PublicShareMapper;
+use OCA\PhoneTrack\Db\SessionMapper;
+use OCA\PhoneTrack\Db\Session;
+use OCA\PhoneTrack\Db\TileServerMapper;
+use OCA\PhoneTrack\Service\MapService;
+use OCA\PhoneTrack\Service\SessionService;
+use OCP\AppFramework\Http;
+use OCP\AppFramework\Services\IInitialState;
+use OCP\IAppConfig;
+use OCP\IL10N;
+use OCP\IRequest;
+use OCP\Server;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\TestCase;
+
+#[AllowMockObjectsWithoutExpectations]
+class PublicShareControllerTest extends TestCase {
+
+	private const USER_1 = 'pt_pubshare_test';
+
+	private PublicShareController $publicShareController;
+	private SessionMapper $sessionMapper;
+	private SessionService $sessionService;
+	private DeviceMapper $deviceMapper;
+	private PointMapper $pointMapper;
+	private PublicShareMapper $publicShareMapper;
+
+	protected function setUp(): void {
+		$app = new Application();
+		$container = $app->getContainer();
+
+		$this->publicShareController = new PublicShareController(
+			Application::APP_ID,
+			Server::get(IRequest::class),
+			Server::get(IAppConfig::class),
+			$container->get(IL10N::class),
+			Server::get(SessionService::class),
+			Server::get(MapService::class),
+			Server::get(SessionMapper::class),
+			Server::get(DeviceMapper::class),
+			Server::get(PointMapper::class),
+			Server::get(PublicShareMapper::class),
+			Server::get(TileServerMapper::class),
+			$container->get(IInitialState::class),
+		);
+
+		$this->sessionMapper = Server::get(SessionMapper::class);
+		$this->sessionService = Server::get(SessionService::class);
+		$this->deviceMapper = Server::get(DeviceMapper::class);
+		$this->pointMapper = Server::get(PointMapper::class);
+		$this->publicShareMapper = Server::get(PublicShareMapper::class);
+
+		$this->deleteSessionsForUser(self::USER_1);
+	}
+
+	protected function tearDown(): void {
+		$this->deleteSessionsForUser(self::USER_1);
+	}
+
+	public function testGetDevicePointsAppliesRollingLastFilter(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-rolling-test');
+		$this->pointMapper->addPoint($device->getId(), 47.5, -2.9, $now - 5 * 3600, useragent: 'test');
+		$recentTs2 = $now - 60;
+		$recentTs1 = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.6, -2.8, $recentTs2, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $recentTs1, useragent: 'test');
+
+		$share = $this->createShare($session, ['lasthours' => 1]);
+
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId());
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$timestamps = array_map(fn ($point) => $point->getTimestamp(), $response->getData());
+		$this->assertEquals([$recentTs2, $recentTs1], $timestamps);
+	}
+
+	public function testGetDevicePointsRollingFilterOverridesLowerStaticMin(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-rolling-override-test');
+		$this->pointMapper->addPoint($device->getId(), 47.5, -2.9, $now - 5 * 3600, useragent: 'test');
+		$recentTs2 = $now - 60;
+		$recentTs1 = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.6, -2.8, $recentTs2, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $recentTs1, useragent: 'test');
+
+		// the static min timestamp is older than the rolling window, so the rolling filter wins
+		$share = $this->createShare($session, ['lasthours' => 1, 'timestampmin' => 100]);
+
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId());
+
+		$timestamps = array_map(fn ($point) => $point->getTimestamp(), $response->getData());
+		$this->assertEquals([$recentTs2, $recentTs1], $timestamps);
+	}
+
+	public function testGetDevicePointsKeepsHigherStaticMin(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-static-min-test');
+		$this->pointMapper->addPoint($device->getId(), 47.5, -2.9, $now - 5 * 3600, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 47.6, -2.8, $now - 60, useragent: 'test');
+		$expectedTs = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $expectedTs, useragent: 'test');
+
+		// the static min timestamp is more recent than the rolling window, so it wins
+		$share = $this->createShare($session, ['lastdays' => 30, 'timestampmin' => $now - 45]);
+
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId());
+
+		$timestamps = array_map(fn ($point) => $point->getTimestamp(), $response->getData());
+		$this->assertEquals([$expectedTs], $timestamps);
+	}
+
+	private function createSessionWithDevice(string $name): array {
+		$session = $this->sessionService->createSession(self::USER_1, $name);
+
+		$device = new Device();
+		$device->setSessionId($session->getId());
+		$device->setSessionToken($session->getToken());
+		$device->setName('dev1');
+		$device->setNametoken(md5('nametoken' . $name . rand()));
+		$device->setEnabled(1);
+		$device->setColorCriteria(0);
+		$device = $this->deviceMapper->insert($device);
+
+		return [$session, $device];
+	}
+
+	private function createShare(Session $session, array $filters, int $lastposonly = 0): PublicShare {
+		$share = new PublicShare();
+		$share->setSessionId($session->getId());
+		$share->setSessionToken($session->getToken());
+		$share->setSharetoken(md5('share' . $session->getId() . rand()));
+		$share->setFilters(json_encode($filters));
+		$share->setLastposonly($lastposonly);
+		$share->setGeofencify(0);
+		return $this->publicShareMapper->insert($share);
+	}
+
+	private function deleteSessionsForUser(string $userId): void {
+		$sessions = $this->sessionMapper->findByUser($userId);
+		foreach ($sessions as $session) {
+			$this->sessionService->deleteSession($session);
+		}
+	}
+}

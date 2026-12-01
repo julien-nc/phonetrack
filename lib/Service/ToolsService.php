@@ -85,6 +85,15 @@ class ToolsService {
 				$filters[$key . 'max'] = (float)$maxValue;
 			}
 		}
+
+		// the last day/hour/min filters are stored as raw durations:
+		// the corresponding min timestamp is computed from a fresh "now" each time the filters are applied
+		foreach (['lastdays', 'lasthours', 'lastmins'] as $key) {
+			$value = $this->config->getUserValue($userId, Application::APP_ID, $key);
+			if ($value !== '') {
+				$filters[$key] = (int)$value;
+			}
+		}
 		return $filters;
 	}
 

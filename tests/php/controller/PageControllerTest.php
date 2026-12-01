@@ -25,6 +25,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
+use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
@@ -47,6 +48,7 @@ class PageControllerTest extends TestCase {
 	private PageController $pageController2;
 	private SessionMapper $sessionMapper;
 	private SessionService $sessionService;
+	private PublicShareMapper $publicShareMapper;
 
 	public static function setUpBeforeClass(): void {
 		$userManager = Server::get(IUserManager::class);
@@ -72,6 +74,7 @@ class PageControllerTest extends TestCase {
 
 		$this->sessionMapper = Server::get(SessionMapper::class);
 		$this->sessionService = Server::get(SessionService::class);
+		$this->publicShareMapper = Server::get(PublicShareMapper::class);
 
 		$this->pageController = new PageController(
 			Application::APP_ID,
@@ -297,6 +300,60 @@ class PageControllerTest extends TestCase {
 
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertEquals('invalid_format', $response->getData()['error']);
+	}
+
+	public function testCreatePublicShareSnapshotsUserFilters(): void {
+		$config = Server::get(IConfig::class);
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'applyfilters', 'true');
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'timestampmin', '1500000000');
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'satellitesmin', '4');
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'lastdays', '2');
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'lasthours', '5');
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'lastmins', '30');
+
+		try {
+			$session = $this->pageController->createSession('public-share-filters-test')->getData();
+			$response = $this->pageController->createPublicShare($session['id']);
+
+			$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+			$filters = json_decode($response->getData()['filters'], true);
+			$this->assertEquals(1500000000, $filters['timestampmin']);
+			$this->assertEquals(4, $filters['satellitesmin']);
+			$this->assertEquals(2, $filters['lastdays']);
+			$this->assertEquals(5, $filters['lasthours']);
+			$this->assertEquals(30, $filters['lastmins']);
+		} finally {
+			$this->deleteFilterUserValues(self::USER_1);
+		}
+	}
+
+	public function testCreatePublicShareWithoutFilters(): void {
+		$session = $this->pageController->createSession('public-share-no-filter-test')->getData();
+		$response = $this->pageController->createPublicShare($session['id']);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$this->assertEquals('[]', $response->getData()['filters']);
+	}
+
+	public function testUpdatePublicShareFilters(): void {
+		$session = $this->pageController->createSession('public-share-update-filter-test')->getData();
+		$share = $this->pageController->createPublicShare($session['id'])->getData();
+
+		$response = $this->pageController->updatePublicShare(
+			$session['id'], $share['id'],
+			filters: json_encode(['lasthours' => 3, 'timestampmin' => 100]),
+		);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$stored = $this->publicShareMapper->findByIdAndSessionToken($share['id'], $session['token']);
+		$this->assertEquals(['lasthours' => 3, 'timestampmin' => 100], json_decode($stored->getFilters(), true));
+	}
+
+	private function deleteFilterUserValues(string $userId): void {
+		$config = Server::get(IConfig::class);
+		foreach (['applyfilters', 'timestampmin', 'timestampmax', 'satellitesmin', 'satellitesmax', 'lastdays', 'lasthours', 'lastmins'] as $key) {
+			$config->deleteUserValue($userId, Application::APP_ID, $key);
+		}
 	}
 
 	private function deleteSessionsForUser(string $userId): void {

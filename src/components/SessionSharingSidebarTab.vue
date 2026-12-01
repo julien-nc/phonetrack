@@ -94,6 +94,14 @@
 					</NcActionCheckbox>
 					<NcActionSeparator />
 					<NcActionButton
+						:closeAfterClick="true"
+						@click="applyCurrentFiltersToPublicShare(access.id)">
+						<template #icon>
+							<FilterIcon :size="20" />
+						</template>
+						{{ t('phonetrack', 'Apply current point filters to this link') }}
+					</NcActionButton>
+					<NcActionButton
 						@click="deletePublicShare(access.id)">
 						<template #icon>
 							<TrashCanOutlineIcon :size="20" />
@@ -226,6 +234,7 @@ import LinkVariantIcon from 'vue-material-design-icons/LinkVariant.vue'
 import TextBoxIcon from 'vue-material-design-icons/TextBox.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import CellphoneIcon from 'vue-material-design-icons/Cellphone.vue'
+import FilterIcon from 'vue-material-design-icons/Filter.vue'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
@@ -241,7 +250,7 @@ import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import SharingSelect from './SharingSelect.vue'
 
 import * as constants from '../constants.js'
-import { getFormattedFilters } from '../utils.js'
+import { getFormattedFilters, getShareFiltersFromSettings } from '../utils.js'
 
 import { generateUrl } from '@nextcloud/router'
 import axios from '@nextcloud/axios'
@@ -262,6 +271,7 @@ export default {
 		TextBoxIcon,
 		PlusIcon,
 		CellphoneIcon,
+		FilterIcon,
 		TrashCanOutlineIcon,
 		NcActionButton,
 		NcActionSeparator,
@@ -444,6 +454,26 @@ export default {
 				emit('delete-public-share', { sessionId: this.session.id, publicShareId })
 			}).catch((error) => {
 				showError(t('phonetrack', 'Failed to delete the public share'))
+				console.error(error)
+			})
+		},
+
+		applyCurrentFiltersToPublicShare(publicShareId) {
+			const filters = getShareFiltersFromSettings(this.settings)
+			const req = {
+				filters: filters === null ? '{}' : JSON.stringify(filters),
+			}
+			const url = generateUrl('/apps/phonetrack/session/' + this.session.id + '/pub-share/' + publicShareId)
+			axios.put(url, req).then((response) => {
+				emit('update-public-share', {
+					sessionId: this.session.id,
+					publicShareId,
+					values: {
+						filters: response.data.filters,
+					},
+				})
+			}).catch((error) => {
+				showError(t('phonetrack', 'Failed to save the public share'))
 				console.error(error)
 			})
 		},

@@ -521,19 +521,15 @@ export function sortDevices(devices, sortOrder, sortAscending = true) {
 }
 
 /**
- * Build the point filters of the current settings.
- * The last day/hour/min settings define a rolling min timestamp,
- * computed from the given "now" unix timestamp.
+ * Build the fixed point filters of the current settings.
+ * The last day/hour/min settings are not part of these, they are handled separately
+ * as they define a rolling min timestamp.
  *
  * @param {object} settings the app settings
- * @param {number|null} nowTs the current unix timestamp
- * @return {object|null} the point filters or null if filters are not applied
+ * @return {object} the point filters
  */
-export function getFiltersFromSettings(settings, nowTs) {
-	if (settings.applyfilters !== 'true') {
-		return null
-	}
-	const filters = {
+function getFixedFiltersFromSettings(settings) {
+	return {
 		timestampmin: settings.timestampmin,
 		timestampmax: settings.timestampmax,
 		altitudemin: settings.altitudemin,
@@ -549,6 +545,22 @@ export function getFiltersFromSettings(settings, nowTs) {
 		satellitesmin: settings.satellitesmin,
 		satellitesmax: settings.satellitesmax,
 	}
+}
+
+/**
+ * Build the point filters of the current settings.
+ * The last day/hour/min settings define a rolling min timestamp,
+ * computed from the given "now" unix timestamp.
+ *
+ * @param {object} settings the app settings
+ * @param {number|null} nowTs the current unix timestamp
+ * @return {object|null} the point filters or null if filters are not applied
+ */
+export function getFiltersFromSettings(settings, nowTs) {
+	if (settings.applyfilters !== 'true') {
+		return null
+	}
+	const filters = getFixedFiltersFromSettings(settings)
 	const lastdays = parseInt(settings.lastdays)
 	const lasthours = parseInt(settings.lasthours)
 	const lastmins = parseInt(settings.lastmins)
@@ -561,6 +573,34 @@ export function getFiltersFromSettings(settings, nowTs) {
 		if (!filters.timestampmin || rollingTsmin > parseInt(filters.timestampmin)) {
 			filters.timestampmin = rollingTsmin
 		}
+	}
+	return filters
+}
+
+/**
+ * Build the point filters to store in a public share, mirroring the server getUserFilter():
+ * the last day/hour/min values are kept raw as they define a rolling min timestamp
+ * recomputed from a fresh "now" on the server each time the points are fetched.
+ *
+ * @param {object} settings the app settings
+ * @return {object|null} the point filters or null if filters are not applied
+ */
+export function getShareFiltersFromSettings(settings) {
+	if (settings.applyfilters !== 'true') {
+		return null
+	}
+	const filters = getFixedFiltersFromSettings(settings)
+	const lastdays = parseInt(settings.lastdays)
+	if (!isNaN(lastdays)) {
+		filters.lastdays = lastdays
+	}
+	const lasthours = parseInt(settings.lasthours)
+	if (!isNaN(lasthours)) {
+		filters.lasthours = lasthours
+	}
+	const lastmins = parseInt(settings.lastmins)
+	if (!isNaN(lastmins)) {
+		filters.lastmins = lastmins
 	}
 	return filters
 }
@@ -696,6 +736,15 @@ export function getFormattedFilters(filters, distanceUnit = 'metric') {
 	if (filters.timestampmax) {
 		const value = moment.unix(filters.timestampmax).format('YYYY-MM-DD HH:mm:ss (Z)')
 		ff = ff + t('phonetrack', 'Max date: {value}', { value }) + '\n'
+	}
+	if (filters.lastdays) {
+		ff = ff + n('phonetrack', 'Last {n} day', 'Last {n} days', filters.lastdays, { n: filters.lastdays }) + '\n'
+	}
+	if (filters.lasthours) {
+		ff = ff + n('phonetrack', 'Last {n} hour', 'Last {n} hours', filters.lasthours, { n: filters.lasthours }) + '\n'
+	}
+	if (filters.lastmins) {
+		ff = ff + n('phonetrack', 'Last {n} minute', 'Last {n} minutes', filters.lastmins, { n: filters.lastmins }) + '\n'
 	}
 	if (filters.altitudemin) {
 		const value = metersToElevation(filters.altitudemin, distanceUnit)

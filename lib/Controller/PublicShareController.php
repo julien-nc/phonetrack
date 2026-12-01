@@ -154,6 +154,20 @@ class PublicShareController extends Controller {
 				return new DataResponse(['error' => 'session_not_found'], Http::STATUS_NOT_FOUND);
 			}
 		}
+
+		// the rolling "last day:hour:min" filter defines a min timestamp
+		// computed from a fresh "now" on each request so the window stays dynamic.
+		// It only applies if it is more restrictive than a static min timestamp filter.
+		$rollingTsmin = null;
+		foreach ([['lastdays', 24 * 3600], ['lasthours', 3600], ['lastmins', 60]] as [$key, $unitSeconds]) {
+			if (isset($filters[$key])) {
+				$rollingTsmin = ($rollingTsmin ?? time()) - $unitSeconds * $filters[$key];
+			}
+		}
+		if ($rollingTsmin !== null
+			&& (!isset($filters['timestampmin']) || $rollingTsmin > $filters['timestampmin'])) {
+			$filters['timestampmin'] = $rollingTsmin;
+		}
 		try {
 			$device = $this->deviceMapper->getBySessionIdAndDeviceId($session->getId(), $deviceId);
 		} catch (DoesNotExistException $e) {
