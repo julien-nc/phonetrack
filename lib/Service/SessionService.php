@@ -110,25 +110,42 @@ class SessionService {
 
 	private function cronAutoPurge() {
 		date_default_timezone_set('UTC');
-		foreach (['day' => '1', 'week' => '7', 'month' => '31'] as $s => $nbDays) {
+		foreach (['day' => '1', 'week' => '7'] as $s => $nbDays) {
 			$now = new DateTime();
 			$now->modify('-' . $nbDays . ' day');
-			$ts = $now->getTimestamp();
+			$this->purgePointsOfSessionsWithAutopurge($s, $now->getTimestamp());
+		}
 
-			// get all sessions with this auto purge value
-			$sessions = $this->sessionMapper->findByAutoPurge($s);
+		// the month purge is aligned on month boundaries:
+		// delete everything older than the beginning of the previous month
+		// so the previous month and the current one are always kept
+		// the timestamp is computed in the server timezone, like the month
+		// window of the monthly auto export, so exported and purged ranges match
+		$dtz = ini_get('date.timezone');
+		if ($dtz === '') {
+			$dtz = 'UTC';
+		}
+		date_default_timezone_set($dtz);
+		$previousMonthStart = new DateTime('first day of previous month');
+		$previousMonthStart->setTime(0, 0);
+		$this->purgePointsOfSessionsWithAutopurge('month', $previousMonthStart->getTimestamp());
+		date_default_timezone_set('UTC');
+	}
 
-			$deviceIds = [];
-			foreach ($sessions as $session) {
-				$sessionDevices = $this->deviceMapper->findBySessionId($session->getId());
-				foreach ($sessionDevices as $device) {
-					$deviceIds[] = $device->getId();
-				}
+	private function purgePointsOfSessionsWithAutopurge(string $autopurgeValue, int $timestamp) {
+		// get all sessions with this auto purge value
+		$sessions = $this->sessionMapper->findByAutoPurge($autopurgeValue);
+
+		$deviceIds = [];
+		foreach ($sessions as $session) {
+			$sessionDevices = $this->deviceMapper->findBySessionId($session->getId());
+			foreach ($sessionDevices as $device) {
+				$deviceIds[] = $device->getId();
 			}
+		}
 
-			foreach ($deviceIds as $deviceId) {
-				$this->deviceMapper->deletePointsOlderThan($deviceId, $ts);
-			}
+		foreach ($deviceIds as $deviceId) {
+			$this->deviceMapper->deletePointsOlderThan($deviceId, $timestamp);
 		}
 	}
 

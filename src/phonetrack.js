@@ -1533,7 +1533,7 @@ if (typeof L.Control.Elevation === 'function') {
 				divtxt = divtxt + '</div>'
 
 				divtxt = divtxt + '<div class="autopurgediv" '
-					+ 'title="' + t('phonetrack', 'Automatic purge is triggered daily and will delete points older than selected duration') + '">'
+					+ 'title="' + t('phonetrack', 'Automatic purge is triggered daily and will delete points older than the selected duration. With "a month", points older than the previous month are deleted, so the current and previous months are always kept') + '">'
 					+ '<div><i class="fa fa-trash" aria-hidden="true"></i> ' + t('phonetrack', 'Automatic purge') + '</div>'
 				divtxt = divtxt + '<select role="autopurge">'
 				divtxt = divtxt + '<option value="no">' + t('phonetrack', 'don\'t purge') + '</option>'
