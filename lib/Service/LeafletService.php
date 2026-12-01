@@ -70,6 +70,14 @@ class LeafletService {
 			'maxzoom' => '19'
 		],
 		[
+			'name' => 'OpenFreeMap Liberty',
+			'type' => 'mapbox',
+			'url' => 'https://tiles.openfreemap.org/styles/liberty',
+			'attribution' => '&copy; <a href="https://openfreemap.org">OpenFreeMap</a>, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+			'minzoom' => '1',
+			'maxzoom' => '22'
+		],
+		[
 			'name' => 'OpenStreetMap HighRes by OsmAnd',
 			'type' => 'tile',
 			'url' => 'https://tile.osmand.net/hd/{z}/{x}/{y}.png',
