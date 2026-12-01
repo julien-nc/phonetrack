@@ -125,19 +125,26 @@ class SessionMapper extends QBMapper {
 	}
 
 	/**
+	 * Get the public session matching a public view token.
+	 * Only sessions with the "public" flag enabled are returned,
+	 * so non-public sessions are not exposed through their public view token.
+	 *
 	 * @param string $token
 	 * @return Session
 	 * @throws DoesNotExistException
 	 * @throws Exception
 	 * @throws MultipleObjectsReturnedException
 	 */
-	public function getSessionsByPublicViewToken(string $token): Session {
+	public function getPublicSessionByPublicViewToken(string $token): Session {
 		$qb = $this->db->getQueryBuilder();
 
 		$qb->select('*')
 			->from($this->getTableName())
 			->where(
 				$qb->expr()->eq('publicviewtoken', $qb->createNamedParameter($token, IQueryBuilder::PARAM_STR))
+			)
+			->andWhere(
+				$qb->expr()->eq('public', $qb->createNamedParameter(1, IQueryBuilder::PARAM_INT))
 			);
 
 		return $this->findEntity($qb);

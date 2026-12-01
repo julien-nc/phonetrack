@@ -59,7 +59,7 @@ class PublicShareController extends Controller {
 	#[BruteForceProtection(action: 'phonetrackPublicIndex')]
 	public function index(string $token): TemplateResponse {
 		try {
-			$session = $this->sessionMapper->getSessionsByPublicViewToken($token);
+			$session = $this->sessionMapper->getPublicSessionByPublicViewToken($token);
 		} catch (DoesNotExistException $e) {
 			try {
 				$share = $this->publicShareMapper->findByShareToken($token);
@@ -137,7 +137,7 @@ class PublicShareController extends Controller {
 		bool $combine = false,
 	): DataResponse {
 		try {
-			$session = $this->sessionMapper->getSessionsByPublicViewToken($shareToken);
+			$session = $this->sessionMapper->getPublicSessionByPublicViewToken($shareToken);
 			$filters = [];
 			$lastposonly = false;
 		} catch (DoesNotExistException $e) {

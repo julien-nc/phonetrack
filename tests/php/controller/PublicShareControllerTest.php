@@ -167,6 +167,56 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertEquals([$lastTs], $afterTimestamps);
 	}
 
+	public function testGetDevicePointsWithPublicViewTokenReturnsPointsWhenSessionIsPublic(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-watch-link-public-test');
+		$ts = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $ts, useragent: 'test');
+		$this->setSessionPublic($session, true);
+
+		$response = $this->publicShareController->getDevicePoints($session->getPublicviewtoken(), $device->getId());
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$timestamps = array_map(fn ($point) => $point->getTimestamp(), $response->getData());
+		$this->assertEquals([$ts], $timestamps);
+	}
+
+	public function testGetDevicePointsWithPublicViewTokenReturnsNotFoundWhenSessionIsNotPublic(): void {
+		[$session, $device] = $this->createSessionWithDevice('pubshare-watch-link-not-public-test');
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, time() - 30, useragent: 'test');
+
+		// sessions are not public by default, the public view token must not expose their points
+		$response = $this->publicShareController->getDevicePoints($session->getPublicviewtoken(), $device->getId());
+
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}
+
+	public function testPublicSessionWatchLinkIsRevokedWhenSessionIsNotPublicAnymore(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-watch-link-revoke-test');
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $now - 30, useragent: 'test');
+		$this->setSessionPublic($session, true);
+
+		$response = $this->publicShareController->index($session->getPublicviewtoken());
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+
+		$response = $this->publicShareController->getDevicePoints($session->getPublicviewtoken(), $device->getId());
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+
+		$this->setSessionPublic($session, false);
+
+		$response = $this->publicShareController->index($session->getPublicviewtoken());
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+
+		$response = $this->publicShareController->getDevicePoints($session->getPublicviewtoken(), $device->getId());
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}
+
+	private function setSessionPublic(Session $session, bool $isPublic): void {
+		$session->setPublic($isPublic ? 1 : 0);
+		$this->sessionMapper->update($session);
+	}
+
 	private function createSessionWithDevice(string $name): array {
 		$session = $this->sessionService->createSession(self::USER_1, $name);
 
