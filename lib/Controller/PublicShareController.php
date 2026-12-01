@@ -139,6 +139,7 @@ class PublicShareController extends Controller {
 		try {
 			$session = $this->sessionMapper->getSessionsByPublicViewToken($shareToken);
 			$filters = [];
+			$lastposonly = false;
 		} catch (DoesNotExistException $e) {
 			try {
 				$share = $this->publicShareMapper->findByShareToken($shareToken);
@@ -149,6 +150,7 @@ class PublicShareController extends Controller {
 				// keep only numeric filter values and normalize them to int,
 				// anything else is invalid and can break point queries (filter target params are ?int)
 				$filters = array_map(intval(...), array_filter($filters, 'is_numeric'));
+				$lastposonly = (bool)$share->getLastposonly();
 				$session = $this->sessionMapper->find($share->getSessionId());
 			} catch (DoesNotExistException $e) {
 				return new DataResponse(['error' => 'session_not_found'], Http::STATUS_NOT_FOUND);
@@ -199,6 +201,11 @@ class PublicShareController extends Controller {
 			// old segment is empty if we don't ask for one or if the min filter is higher than the segment end
 			&& ($maxTimestamp === null || (isset($filters['timestampmin']) && $filters['timestampmin'] > $maxTimestamp))) {
 			return new DataResponse(['before' => [], 'after' => []]);
+		}
+
+		// the share can be configured to only expose the last position of each device
+		if ($lastposonly) {
+			$maxPoints = 1;
 		}
 
 		return new DataResponse(

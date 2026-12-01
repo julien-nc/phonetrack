@@ -125,6 +125,48 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertEquals([$expectedTs], $timestamps);
 	}
 
+	public function testGetDevicePointsLastPosOnly(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-lastposonly-test');
+		$this->pointMapper->addPoint($device->getId(), 47.5, -2.9, $now - 5 * 3600, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 47.6, -2.8, $now - 60, useragent: 'test');
+		$lastTs = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $lastTs, useragent: 'test');
+
+		$share = $this->createShare($session, [], lastposonly: 1);
+
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId());
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$timestamps = array_map(fn ($point) => $point->getTimestamp(), $response->getData());
+		$this->assertEquals([$lastTs], $timestamps);
+	}
+
+	public function testGetDevicePointsLastPosOnlyWithCombine(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-lastposonly-combine-test');
+		$oldTs = $now - 5 * 3600;
+		$firstTs = $now - 3600;
+		$this->pointMapper->addPoint($device->getId(), 47.5, -2.9, $oldTs, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 47.6, -2.8, $firstTs, useragent: 'test');
+		$lastTs = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $lastTs, useragent: 'test');
+
+		$share = $this->createShare($session, [], lastposonly: 1);
+
+		// combine mode is what the public page uses to refresh the points of an already loaded device
+		$response = $this->publicShareController->getDevicePoints(
+			$share->getSharetoken(), $device->getId(),
+			maxPoints: 1000, minTimestamp: $firstTs, maxTimestamp: $oldTs, combine: true,
+		);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$data = $response->getData();
+		$this->assertEquals([], $data['before']);
+		$afterTimestamps = array_map(fn ($point) => $point->getTimestamp(), $data['after']);
+		$this->assertEquals([$lastTs], $afterTimestamps);
+	}
+
 	private function createSessionWithDevice(string $name): array {
 		$session = $this->sessionService->createSession(self::USER_1, $name);
 
