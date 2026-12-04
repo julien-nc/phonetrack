@@ -16,6 +16,7 @@ use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\TileServerMapper;
 use OCA\PhoneTrack\Service\MapService;
 use OCA\PhoneTrack\Service\SessionService;
+use OCA\PhoneTrack\Service\UnitsService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -48,6 +49,7 @@ class PublicShareController extends Controller {
 		private PointMapper $pointMapper,
 		private PublicShareMapper $publicShareMapper,
 		private TileServerMapper $tileServerMapper,
+		private UnitsService $unitsService,
 		private IInitialState $initialStateService,
 	) {
 		parent::__construct($appName, $request);
@@ -92,6 +94,8 @@ class PublicShareController extends Controller {
 			'app_version' => $this->appConfig->getValueString(Application::APP_ID, 'installed_version'),
 			'refresh_duration' => 125,
 			'extra_tile_servers' => $extraTileServers,
+			// public visitors get the share owner's unit as their initial unit
+			'distance_unit' => $this->unitsService->getDistanceUnit($session->getUser()),
 		];
 
 		$serializedSession = $this->sessionService->serializeSession($session, true);

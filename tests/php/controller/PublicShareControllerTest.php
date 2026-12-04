@@ -19,9 +19,11 @@ use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\TileServerMapper;
 use OCA\PhoneTrack\Service\MapService;
 use OCA\PhoneTrack\Service\SessionService;
+use OCA\PhoneTrack\Service\UnitsService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\IAppConfig;
+use OCP\IConfig;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\Server;
@@ -39,6 +41,7 @@ class PublicShareControllerTest extends TestCase {
 	private DeviceMapper $deviceMapper;
 	private PointMapper $pointMapper;
 	private PublicShareMapper $publicShareMapper;
+	private IConfig $config;
 
 	protected function setUp(): void {
 		$app = new Application();
@@ -56,6 +59,7 @@ class PublicShareControllerTest extends TestCase {
 			Server::get(PointMapper::class),
 			Server::get(PublicShareMapper::class),
 			Server::get(TileServerMapper::class),
+			Server::get(UnitsService::class),
 			$container->get(IInitialState::class),
 		);
 
@@ -64,12 +68,14 @@ class PublicShareControllerTest extends TestCase {
 		$this->deviceMapper = Server::get(DeviceMapper::class);
 		$this->pointMapper = Server::get(PointMapper::class);
 		$this->publicShareMapper = Server::get(PublicShareMapper::class);
+		$this->config = Server::get(IConfig::class);
 
 		$this->deleteSessionsForUser(self::USER_1);
 	}
 
 	protected function tearDown(): void {
 		$this->deleteSessionsForUser(self::USER_1);
+		$this->config->deleteUserValue(self::USER_1, Application::APP_ID, 'distance_unit');
 	}
 
 	public function testGetDevicePointsAppliesRollingLastFilter(): void {
@@ -210,6 +216,39 @@ class PublicShareControllerTest extends TestCase {
 
 		$response = $this->publicShareController->getDevicePoints($session->getPublicviewtoken(), $device->getId());
 		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}
+
+	public function testIndexProvidesShareOwnerDistanceUnit(): void {
+		[$session, $device] = $this->createSessionWithDevice('pubshare-distance-unit-test');
+		$share = $this->createShare($session, []);
+		$this->config->setUserValue(self::USER_1, Application::APP_ID, 'distance_unit', 'imperial');
+
+		$providedState = null;
+		$initialState = $this->createMock(IInitialState::class);
+		$initialState->method('provideInitialState')
+			->willReturnCallback(function (string $key, $data) use (&$providedState) {
+				$providedState = $data;
+			});
+		$container = (new Application())->getContainer();
+		$controller = new PublicShareController(
+			Application::APP_ID,
+			Server::get(IRequest::class),
+			Server::get(IAppConfig::class),
+			$container->get(IL10N::class),
+			Server::get(SessionService::class),
+			Server::get(MapService::class),
+			Server::get(SessionMapper::class),
+			Server::get(DeviceMapper::class),
+			Server::get(PointMapper::class),
+			Server::get(PublicShareMapper::class),
+			Server::get(TileServerMapper::class),
+			Server::get(UnitsService::class),
+			$initialState,
+		);
+
+		$controller->index($share->getSharetoken());
+
+		$this->assertEquals('imperial', $providedState['settings']['distance_unit']);
 	}
 
 	private function setSessionPublic(Session $session, bool $isPublic): void {
