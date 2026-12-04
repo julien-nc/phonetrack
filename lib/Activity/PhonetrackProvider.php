@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace OCA\PhoneTrack\Activity;
 
 use OCA\PhoneTrack\AppInfo\Application;
+use OCA\PhoneTrack\Service\UnitsService;
 use OCP\Activity\Exceptions\UnknownActivityException;
 use OCP\Activity\IEvent;
 use OCP\Activity\IProvider;
@@ -25,6 +26,7 @@ class PhonetrackProvider implements IProvider {
 		private IUserManager $userManager,
 		private IGroupManager $groupManager,
 		private IL10N $l,
+		private UnitsService $unitsService,
 	) {
 	}
 
@@ -102,6 +104,7 @@ class PhonetrackProvider implements IProvider {
 		$params = [
 			'user' => $this->getUserParam($event),
 		];
+		$affectedUser = $event->getAffectedUser();
 
 		if ($event->getObjectType() === ActivityManager::PHONETRACK_OBJECT_SESSION) {
 			if (isset($subjectParams['session']) && $event->getObjectName() === '') {
@@ -137,7 +140,7 @@ class PhonetrackProvider implements IProvider {
 		$params = $this->parseParamForSession('geofence', $subjectParams, $params);
 		$params = $this->parseParamForDevice('device', $subjectParams, $params);
 		$params = $this->parseParamForDevice('device2', $subjectParams, $params);
-		$params = $this->parseParamForDevice('meters', $subjectParams, $params);
+		$params = $this->parseParamForDistance('meters', $subjectIdentifier, $subjectParams, $params, $affectedUser);
 		$params = $this->parseParamForWho($subjectParams, $params);
 
 		try {
@@ -192,6 +195,7 @@ class PhonetrackProvider implements IProvider {
 		}
 		return $params;
 	}
+
 	private function parseParamForDevice($paramName, $subjectParams, $params) {
 		if (array_key_exists($paramName, $subjectParams)) {
 			$name = isset($subjectParams[$paramName]['alias'])
@@ -202,6 +206,22 @@ class PhonetrackProvider implements IProvider {
 				'id' => (string)$subjectParams[$paramName]['id'],
 				'name' => (string)$name,
 				//'link' => $this->phonetrackUrl('?'),
+			];
+		}
+		return $params;
+	}
+
+	/**
+	 * Format a raw distance limit with the unit of the user viewing the activity
+	 */
+	private function parseParamForDistance($paramName, $subjectIdentifier, $subjectParams, $params, string $affectedUser) {
+		$proximitySubjects = [ActivityManager::SUBJECT_PROXIMITY_CLOSE, ActivityManager::SUBJECT_PROXIMITY_FAR];
+		if (in_array($subjectIdentifier, $proximitySubjects, true) && array_key_exists($paramName, $subjectParams)) {
+			$unit = $this->unitsService->getDistanceUnit($affectedUser);
+			$params[$paramName] = [
+				'type' => 'highlight',
+				'id' => '0',
+				'name' => $this->unitsService->formatDistance((float)$subjectParams[$paramName]['name'], $unit),
 			];
 		}
 		return $params;

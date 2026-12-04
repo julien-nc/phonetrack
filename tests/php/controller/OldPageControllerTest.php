@@ -22,6 +22,7 @@ use OCA\PhoneTrack\Db\TileServerMapper;
 use OCA\PhoneTrack\Service\ImportGpxService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
+use OCA\PhoneTrack\Service\UnitsService;
 use OCP\Activity\IManager as IActivityManager;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
@@ -217,6 +218,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(ProximMapper::class),
 			Server::get(GeofenceMapper::class),
 			Server::get(ShareMapper::class),
+			Server::get(UnitsService::class),
 			Server::get(IDBConnection::class),
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
@@ -239,6 +241,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(ProximMapper::class),
 			Server::get(GeofenceMapper::class),
 			Server::get(ShareMapper::class),
+			Server::get(UnitsService::class),
 			Server::get(IDBConnection::class),
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),

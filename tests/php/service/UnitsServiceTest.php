@@ -47,4 +47,23 @@ class UnitsServiceTest extends TestCase {
 		$this->config->setUserValue(self::USER_1, Application::APP_ID, 'distance_unit', 'furlongs');
 		$this->assertEquals('metric', $this->unitsService->getDistanceUnit(self::USER_1));
 	}
+
+	public function testFormatDistanceMetric(): void {
+		$this->assertEquals('500.00 m', $this->unitsService->formatDistance(500.0, 'metric'));
+		$this->assertEquals('1000.00 m', $this->unitsService->formatDistance(1000.0, 'metric'));
+		$this->assertEquals('2.00 km', $this->unitsService->formatDistance(2000.0, 'metric'));
+	}
+
+	public function testFormatDistanceImperial(): void {
+		$this->assertEquals('1640.42 ft', $this->unitsService->formatDistance(500.0, 'imperial'));
+		$this->assertEquals('1.24 mi', $this->unitsService->formatDistance(2000.0, 'imperial'));
+	}
+
+	public function testFormatDistanceNautical(): void {
+		$this->assertEquals('1.08 nmi', $this->unitsService->formatDistance(2000.0, 'nautical'));
+	}
+
+	public function testFormatDistanceDefaultsToMetric(): void {
+		$this->assertEquals('2.00 km', $this->unitsService->formatDistance(2000.0, 'furlongs'));
+	}
 }

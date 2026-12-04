@@ -88,6 +88,7 @@
 				v-if="activeTab === 'device-proxims'"
 				:device="device"
 				:session="session"
+				:distanceUnit="settings.distance_unit ?? 'metric'"
 				:settings="settings" />
 		</NcAppSidebarTab>
 	</NcAppSidebar>

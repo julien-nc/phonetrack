@@ -232,6 +232,25 @@ export function getSpeedUnitLabel(unit) {
 	return 'km/h'
 }
 
+export function getDistanceUnitLabel(unit) {
+	if (unit === 'english' || unit === 'imperial') {
+		return 'mi'
+	} else if (unit === 'nautical') {
+		return 'nmi'
+	}
+	return 'km'
+}
+
+export function distanceToMeters(distance, unit = 'metric') {
+	const n = parseFloat(distance)
+	if (unit === 'english' || unit === 'imperial') {
+		return n / METERSTOMILES
+	} else if (unit === 'nautical') {
+		return n / METERSTONAUTICALMILES
+	}
+	return n * 1000
+}
+
 export function mpsToSpeed(mps, unit = 'metric') {
 	if (mps === null) {
 		return t('phonetrack', 'No speed data')

@@ -20,6 +20,7 @@ use OCA\PhoneTrack\Db\ProximMapper;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\ShareMapper;
 use OCA\PhoneTrack\Service\ToolsService;
+use OCA\PhoneTrack\Service\UnitsService;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IDBConnection;
@@ -84,6 +85,7 @@ class LogControllerTest extends TestCase {
 			$this->createMock(ProximMapper::class),
 			$this->createMock(GeofenceMapper::class),
 			$this->createMock(ShareMapper::class),
+			$this->createMock(UnitsService::class),
 			$this->createMock(IDBConnection::class),
 			$this->createMock(IMailer::class),
 			$this->createMock(IURLGenerator::class),

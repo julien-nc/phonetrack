@@ -65,10 +65,10 @@ class ActivityManager {
 				$subject = $this->l->t('PhoneTrack device {device} of session {session} has exited geofence {geofence}');
 				break;
 			case self::SUBJECT_PROXIMITY_CLOSE:
-				$subject = $this->l->t('PhoneTrack device {device} of session {session} is now closer than {meters} m to {device2} of session {session2}');
+				$subject = $this->l->t('PhoneTrack device {device} of session {session} is now closer than {meters} to {device2} of session {session2}');
 				break;
 			case self::SUBJECT_PROXIMITY_FAR:
-				$subject = $this->l->t('PhoneTrack device {device} of session {session} is now farther than {meters} m from {device2} of session {session2}');
+				$subject = $this->l->t('PhoneTrack device {device} of session {session} is now farther than {meters} from {device2} of session {session2}');
 				break;
 			case self::SUBJECT_SESSION_SHARE:
 				$subject = $ownActivity ? $this->l->t('You shared PhoneTrack session {session} with {who}') : $this->l->t('PhoneTrack session {session} is now shared with {who}');

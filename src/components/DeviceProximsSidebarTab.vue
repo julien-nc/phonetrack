@@ -21,6 +21,7 @@
 				:edition="true"
 				:allowDeletion="false"
 				:deviceId1="device.id"
+				:distanceUnit="distanceUnit"
 				@save="onSaveNew"
 				@cancel="creatingProxim = false" />
 		</Transition>
@@ -30,6 +31,7 @@
 				:key="device.id + '-' + pid"
 				:proxim="p"
 				:deviceId1="device.id"
+				:distanceUnit="distanceUnit"
 				@delete="onDelete"
 				@save="onSave" />
 		</TransitionGroup>
@@ -64,6 +66,11 @@ export default {
 		session: {
 			type: Object,
 			required: true,
+		},
+
+		distanceUnit: {
+			type: String,
+			default: 'metric',
 		},
 
 		/*

@@ -24,6 +24,7 @@ use OCA\PhoneTrack\Db\ProximMapper;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\ShareMapper;
 use OCA\PhoneTrack\Service\ToolsService;
+use OCA\PhoneTrack\Service\UnitsService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -68,6 +69,7 @@ class LogController extends Controller {
 		private ProximMapper $proximMapper,
 		private GeofenceMapper $geofenceMapper,
 		private ShareMapper $shareMapper,
+		private UnitsService $unitsService,
 		private IDBConnection $db,
 		private IMailer $mailer,
 		private IURLGenerator $url,
@@ -244,9 +246,9 @@ class LogController extends Controller {
 								$message->setFrom([$mailfrom => 'PhoneTrack']);
 								$message->setTo([trim($addrTo) => '']);
 								$message->setPlainBody(
-									$this->l10n->t('PhoneTrack device "%s" is now closer than %s m to "%s".', [
+									$this->l10n->t('PhoneTrack device "%s" is now closer than %s to "%s".', [
 										$dev1name,
-										$proxim->getLowlimit(),
+										$this->unitsService->formatDistance($proxim->getLowlimit(), $this->unitsService->getDistanceUnit($userid)),
 										$dev2name
 									])
 								);
@@ -383,9 +385,9 @@ class LogController extends Controller {
 								$message->setFrom([$mailfrom => 'PhoneTrack']);
 								$message->setTo([trim($addrTo) => '']);
 								$message->setPlainBody(
-									$this->l10n->t('PhoneTrack device "%s" is now farther than %s m from "%s".', [
+									$this->l10n->t('PhoneTrack device "%s" is now farther than %s from "%s".', [
 										$dev1name,
-										$proxim->getHighlimit(),
+										$this->unitsService->formatDistance($proxim->getHighlimit(), $this->unitsService->getDistanceUnit($userid)),
 										$dev2name
 									])
 								);

@@ -24,22 +24,22 @@
 			:options="sessionDevices"
 			@update:modelValue="onUpdateDevice" />
 		<NcInputField v-if="myEdition"
-			v-model="myProxim.lowlimit"
+			v-model="lowlimitDisplay"
 			type="number"
-			:label="t('phonetrack', 'Low distance limit (meters)')"
+			:label="t('phonetrack', 'Low distance limit ({unit})', { unit: distanceUnitLabel })"
 			placeholder="..."
 			@keyup.enter="onSave" />
 		<label v-else>
-			{{ t('phonetrack', 'Low distance limit: {lowlimit} meters', { lowlimit: proxim.lowlimit }) }}
+			{{ t('phonetrack', 'Low distance limit: {lowlimit}', { lowlimit: lowlimitFormatted }) }}
 		</label>
 		<NcInputField v-if="myEdition"
-			v-model="myProxim.highlimit"
+			v-model="highlimitDisplay"
 			type="number"
-			:label="t('phonetrack', 'High distance limit (meters)')"
+			:label="t('phonetrack', 'High distance limit ({unit})', { unit: distanceUnitLabel })"
 			placeholder="..."
 			@keyup.enter="onSave" />
 		<label v-else>
-			{{ t('phonetrack', 'High distance limit: {highlimit} meters', { highlimit: proxim.highlimit }) }}
+			{{ t('phonetrack', 'High distance limit: {highlimit}', { highlimit: highlimitFormatted }) }}
 		</label>
 		<NcCheckboxRadioSwitch :modelValue="myEdition ? myProxim.sendnotif : proxim.sendnotif"
 			:disabled="!myEdition"
@@ -149,6 +149,8 @@ import NcInputField from '@nextcloud/vue/components/NcInputField'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 
+import { distanceToMeters, getDistanceUnitLabel, metersToDistance, metersToDistanceNoAdaptNoUnit } from '../utils.js'
+
 export default {
 	name: 'ProximityAlerts',
 
@@ -190,6 +192,11 @@ export default {
 			type: Number,
 			required: true,
 		},
+
+		distanceUnit: {
+			type: String,
+			default: 'metric',
+		},
 	},
 
 	emits: [
@@ -213,6 +220,41 @@ export default {
 	computed: {
 		valid() {
 			return this.myProxim.deviceid2 && this.myProxim.highlimit && this.myProxim.lowlimit
+		},
+
+		distanceUnitLabel() {
+			return getDistanceUnitLabel(this.distanceUnit)
+		},
+
+		// distance limits are stored in meters, they are edited in the user's unit
+		lowlimitDisplay: {
+			get() {
+				return this.myProxim.lowlimit === '' || this.myProxim.lowlimit === null
+					? ''
+					: metersToDistanceNoAdaptNoUnit(this.myProxim.lowlimit, this.distanceUnit)
+			},
+			set(value) {
+				this.myProxim.lowlimit = value === '' || value === null ? '' : distanceToMeters(value, this.distanceUnit)
+			},
+		},
+
+		highlimitDisplay: {
+			get() {
+				return this.myProxim.highlimit === '' || this.myProxim.highlimit === null
+					? ''
+					: metersToDistanceNoAdaptNoUnit(this.myProxim.highlimit, this.distanceUnit)
+			},
+			set(value) {
+				this.myProxim.highlimit = value === '' || value === null ? '' : distanceToMeters(value, this.distanceUnit)
+			},
+		},
+
+		lowlimitFormatted() {
+			return metersToDistance(this.proxim.lowlimit, this.distanceUnit)
+		},
+
+		highlimitFormatted() {
+			return metersToDistance(this.proxim.highlimit, this.distanceUnit)
 		},
 
 		sessionDevices() {
