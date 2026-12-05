@@ -16,6 +16,9 @@ use OCA\PhoneTrack\Db\TileServer;
 use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
+use OCP\IAppConfig;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use Psr\Log\LoggerInterface;
@@ -24,22 +27,37 @@ use Throwable;
 class MapService {
 
 	private IClient $client;
+	private ICache $cache;
+
+	/**
+	 * Public-domain elevation tiles (Mapzen Terrarium, hosted by AWS Open Data),
+	 * used as terrain fallback when no API key is set. No API key required.
+	 */
+	public const TERRAIN_TERRARIUM_URL = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png';
+
+	private const TERRAIN_TILE_JSON_CACHE_KEY = 'terrain_tile_json';
+	private const TERRAIN_TILE_JSON_CACHE_TTL = 60 * 60;
 
 	public function __construct(
 		IClientService $clientService,
 		private LoggerInterface $logger,
 		private IURLGenerator $urlGenerator,
 		private IL10N $l10n,
+		private IAppConfig $appConfig,
+		ICacheFactory $cacheFactory,
 	) {
 		$this->client = $clientService->newClient();
+		$this->cache = $cacheFactory->createDistributed(Application::APP_ID);
 	}
 
 	/**
 	 * @param ContentSecurityPolicy $csp
 	 * @param TileServer[] $extraTileServers
+	 * @param bool|null $proxyTiles Whether tile requests are proxied through Nextcloud,
+	 *                              null means read the proxy_osm admin setting
 	 * @return void
 	 */
-	public function addPageCsp(ContentSecurityPolicy $csp, array $extraTileServers = []): void {
+	public function addPageCsp(ContentSecurityPolicy $csp, array $extraTileServers = [], ?bool $proxyTiles = null): void {
 		$csp
 			// raster tiles
 			->addAllowedConnectDomain('https://*.openstreetmap.org')
@@ -85,6 +103,146 @@ class MapService {
 				}
 			}
 		}
+
+		// when tile requests are not proxied, the browser loads them directly
+		$proxyTiles ??= $this->isProxyEnabled();
+		if (!$proxyTiles) {
+			// terrain fallback (Mapzen terrarium tiles)
+			$csp->addAllowedConnectDomain('https://elevation-tiles-prod.s3.amazonaws.com');
+			// admin-defined custom terrain tile server
+			$terrainTileServer = $this->getTerrainTileServerUrl();
+			$scheme = parse_url($terrainTileServer, PHP_URL_SCHEME);
+			$domain = parse_url($terrainTileServer, PHP_URL_HOST);
+			if ($scheme !== null && $scheme !== false && $domain !== null && $domain !== false) {
+				$csp->addAllowedConnectDomain($scheme . '://' . $domain);
+			}
+		}
+	}
+
+	/**
+	 * Whether tile requests should be proxied through Nextcloud (proxy_osm admin setting)
+	 */
+	public function isProxyEnabled(): bool {
+		return $this->appConfig->getValueString(Application::APP_ID, 'proxy_osm', '1', lazy: true) === '1';
+	}
+
+	/**
+	 * The admin-defined terrain tile server URL, or '' when unset or using an invalid scheme
+	 */
+	private function getTerrainTileServerUrl(): string {
+		$url = $this->appConfig->getValueString(Application::APP_ID, 'terrain_tile_server', lazy: true);
+		if ($url !== '') {
+			$scheme = parse_url($url, PHP_URL_SCHEME);
+			if (!in_array($scheme, ['http', 'https'], true)) {
+				$this->logger->warning('Ignoring terrain tile server with an invalid URL: ' . $url, ['app' => Application::APP_ID]);
+				return '';
+			}
+		}
+		return $url;
+	}
+
+	/**
+	 * Proxy the terrain tile server as a tiles.json.
+	 * For a tile template config, we synthesize a TileJSON pointing at the proxy route.
+	 * For a tiles.json config, we fetch it and rewrite the tile URLs to the proxy route.
+	 *
+	 * @return array
+	 * @throws Exception
+	 */
+	public function getTerrainTileJson(): array {
+		$terrainTileServer = $this->getTerrainTileServerUrl();
+		if ($terrainTileServer === '') {
+			throw new Exception('No terrain tile server defined');
+		}
+
+		if (str_contains($terrainTileServer, '{z}')) {
+			// tile template, no remote TileJSON to fetch
+			return [
+				'tiles' => [$this->getTerrainProxyTileUrl()],
+				'minzoom' => 0,
+				'maxzoom' => 15,
+				'encoding' => 'terrarium',
+			];
+		}
+
+		$tileJson = $this->fetchTerrainTileJson($terrainTileServer);
+		$tileJson['tiles'] = [$this->getTerrainProxyTileUrl()];
+		return $tileJson;
+	}
+
+	/**
+	 * Fetch the terrain TileJSON and cache it so tile requests can rebuild
+	 * the original tile URLs without hitting the remote server again
+	 *
+	 * @param string $url
+	 * @return array
+	 * @throws Exception
+	 */
+	private function fetchTerrainTileJson(string $url): array {
+		$cached = $this->cache->get(self::TERRAIN_TILE_JSON_CACHE_KEY);
+		if (is_array($cached)) {
+			return $cached;
+		}
+		$body = $this->client->get($url, $this->getVectorProxyRequestOptions())->getBody();
+		if (is_resource($body)) {
+			$content = stream_get_contents($body);
+			if ($content === false) {
+				throw new Exception('No content');
+			}
+		} else {
+			$content = $body;
+		}
+		$tileJson = json_decode($content, true);
+		if (!is_array($tileJson) || !isset($tileJson['tiles']) || !is_array($tileJson['tiles']) || $tileJson['tiles'] === []) {
+			throw new Exception('Invalid terrain tiles.json');
+		}
+		$this->cache->set(self::TERRAIN_TILE_JSON_CACHE_KEY, $tileJson, self::TERRAIN_TILE_JSON_CACHE_TTL);
+		return $tileJson;
+	}
+
+	/**
+	 * @param int $z
+	 * @param int $x
+	 * @param int $y
+	 * @return array
+	 * @throws Exception
+	 */
+	public function getTerrainTile(int $z, int $x, int $y): array {
+		$terrainTileServer = $this->getTerrainTileServerUrl();
+		if ($terrainTileServer === '') {
+			throw new Exception('No terrain tile server defined');
+		}
+
+		if (str_contains($terrainTileServer, '{z}')) {
+			$url = str_replace(['{z}', '{x}', '{y}'], [(string)$z, (string)$x, (string)$y], $terrainTileServer);
+		} else {
+			$tileJson = $this->fetchTerrainTileJson($terrainTileServer);
+			// several tile URLs may be provided (subdomains), pick one at random
+			$template = $tileJson['tiles'][array_rand($tileJson['tiles'])];
+			$url = str_replace(['{z}', '{x}', '{y}'], [(string)$z, (string)$x, (string)$y], $template);
+		}
+
+		$response = $this->client->get($url, $this->getVectorProxyRequestOptions());
+		$body = $response->getBody();
+		if (is_resource($body)) {
+			$content = stream_get_contents($body);
+			$body = $content === false
+				? null
+				: $content;
+		}
+		return [
+			'body' => $body,
+			'content-type' => $response->getHeader('content-type'),
+		];
+	}
+
+	/**
+	 * The absolute proxy route URL, with placeholders for MapLibre to substitute
+	 */
+	private function getTerrainProxyTileUrl(): string {
+		$terrainProxyBaseUrl = $this->urlGenerator->linkToRouteAbsolute(Application::APP_ID . '.map.getTerrainTileJson');
+		// strip the trailing 'tiles.json' of the tiles.json proxy route to get the /terrain/ base URL
+		return substr($terrainProxyBaseUrl, 0, -strlen('tiles.json')) . '{z}/{x}/{y}';
 	}
 
 	/**
@@ -127,6 +285,9 @@ class MapService {
 		} elseif ($service === 'stadia-sat') {
 			$url = 'https://tiles.stadiamaps.com/tiles/alidade_satellite/' . $z . '/' . $x . '/' . $y . '.jpg';
 			$options['headers'] = ['Origin' => 'https://nextcloud.local'];
+		} elseif ($service === 'terrarium') {
+			// Mapzen Terrarium elevation tiles, used for 3D terrain
+			$url = str_replace(['{z}', '{x}', '{y}'], [(string)$z, (string)$x, (string)$y], self::TERRAIN_TERRARIUM_URL);
 		} else {
 			$url = 'https://tile.openstreetmap.org/' . $z . '/' . $x . '/' . $y . '.png';
 		}

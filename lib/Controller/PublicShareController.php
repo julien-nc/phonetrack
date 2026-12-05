@@ -91,6 +91,8 @@ class PublicShareController extends Controller {
 		$settings = [
 			'maptiler_api_key' => $adminMaptilerApiKey,
 			'proxy_osm' => false,
+			// public visitors load tiles directly, so the terrain server URL is exposed
+			'terrain_tile_server' => $this->appConfig->getValueString(Application::APP_ID, 'terrain_tile_server', lazy: true),
 			'app_version' => $this->appConfig->getValueString(Application::APP_ID, 'installed_version'),
 			'refresh_duration' => 125,
 			'extra_tile_servers' => $extraTileServers,
@@ -118,7 +120,7 @@ class PublicShareController extends Controller {
 
 		$csp = new ContentSecurityPolicy();
 		$csp->addAllowedFrameAncestorDomain('*');
-		$this->mapService->addPageCsp($csp, $extraTileServers);
+		$this->mapService->addPageCsp($csp, $extraTileServers, false);
 		$response->setContentSecurityPolicy($csp);
 		return $response;
 	}

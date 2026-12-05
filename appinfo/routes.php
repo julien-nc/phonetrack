@@ -121,6 +121,8 @@ return [
 		['name' => 'utils#setSensitiveAdminConfig', 'url' => '/admin-config/sensitive', 'verb' => 'PUT'],
 
 		['name' => 'map#getRasterTile', 'url' => '/tiles/{service}/{x}/{y}/{z}', 'verb' => 'GET'],
+		['name' => 'map#getTerrainTileJson', 'url' => '/terrain/tiles.json', 'verb' => 'GET'],
+		['name' => 'map#getTerrainTile', 'url' => '/terrain/{z}/{x}/{y}', 'verb' => 'GET'],
 		['name' => 'map#nominatimSearch', 'url' => '/nominatim/search', 'verb' => 'GET'],
 		['name' => 'map#getMapTilerStyle', 'url' => '/maptiler/maps/{version}/style.json', 'verb' => 'GET'],
 		['name' => 'map#getMapTilerFont', 'url' => '/maptiler/fonts/{fontstack}/{range}.pbf', 'verb' => 'GET'],

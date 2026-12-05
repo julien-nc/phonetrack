@@ -60,6 +60,48 @@ class MapController extends Controller {
 	}
 
 	/**
+	 * Proxy the terrain tile server as a tiles.json
+	 *
+	 * @return Response
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function getTerrainTileJson(): Response {
+		try {
+			$response = new JSONResponse($this->mapService->getTerrainTileJson());
+			$response->cacheFor(60 * 60);
+			return $response;
+		} catch (Exception|Throwable $e) {
+			$this->logger->debug('Terrain tiles.json not found', ['exception' => $e]);
+			return new JSONResponse(['exception' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+		}
+	}
+
+	/**
+	 * Proxy one terrain tile of the admin-defined terrain tile server
+	 *
+	 * @param int $z
+	 * @param int $x
+	 * @param int $y
+	 * @return Response
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function getTerrainTile(int $z, int $x, int $y): Response {
+		try {
+			$tileData = $this->mapService->getTerrainTile($z, $x, $y);
+			$response = new DataDisplayResponse($tileData['body'], headers: [
+				'Content-Type' => $tileData['content-type'],
+			]);
+			$response->cacheFor(60 * 60 * 24);
+			return $response;
+		} catch (Exception|Throwable $e) {
+			$this->logger->debug('Terrain tile not found', ['exception' => $e]);
+			return new DataDisplayResponse($e->getMessage(), Http::STATUS_NOT_FOUND);
+		}
+	}
+
+	/**
 	 * @param string $version
 	 * @param string|null $key
 	 * @return Response

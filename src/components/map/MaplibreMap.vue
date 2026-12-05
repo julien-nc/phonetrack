@@ -80,6 +80,7 @@ import {
 	getExtraTileServers,
 	getOpenFreeMapStyles,
 	getRasterTileServers,
+	getTerrainSource,
 	getVectorStyles,
 } from '../../tileServers.js'
 import { mapImages, mapVectorImages, webglSupported } from '../../mapUtils.js'
@@ -632,12 +633,7 @@ export default {
 			if (this.map.getSource('terrain')) {
 				return
 			}
-			const apiKey = this.settings.maptiler_api_key
-			this.map.addSource('terrain', {
-				type: 'raster-dem',
-				// url: 'https://api.maptiler.com/tiles/terrain-rgb/tiles.json?key=' + apiKey,
-				url: generateUrl('/apps/phonetrack/maptiler/tiles/terrain-rgb-v2/tiles.json?key=' + apiKey),
-			})
+			this.map.addSource('terrain', getTerrainSource(this.settings, this.map))
 		},
 
 		handleMapEvents() {

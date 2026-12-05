@@ -33,12 +33,14 @@ class Admin implements ISettings {
 		}
 		$proxyOsm = $this->appConfig->getAppValueString('proxy_osm', '1', lazy: true) === '1';
 		$adminMaptilerApiKey = $this->appConfig->getAppValueString('maptiler_api_key', lazy: true);
+		$terrainTileServer = $this->appConfig->getAppValueString('terrain_tile_server', lazy: true);
 
 		$adminTileServers = $this->tileServerMapper->getTileServersOfUser(null);
 
 		$adminConfig = [
 			// do not expose the stored value to the user
 			'maptiler_api_key' => $adminMaptilerApiKey === '' ? '' : 'dummyApiKey',
+			'terrain_tile_server' => $terrainTileServer,
 			'extra_tile_servers' => $adminTileServers,
 			'pointQuota' => $quota,
 			'proxy_osm' => $proxyOsm,

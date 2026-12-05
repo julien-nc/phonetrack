@@ -16,6 +16,7 @@ export interface TileServer {
 export interface AdminConfig {
 	pointQuota: number | string
 	maptiler_api_key: string
+	terrain_tile_server: string
 	proxy_osm: boolean
 	extra_tile_servers: TileServer[]
 }

@@ -56,6 +56,30 @@
 					<KeyIcon :size="20" />
 				</template>
 			</NcTextField>
+			<NcNoteCard type="info">
+				{{ t('phonetrack', 'Terrain elevation source. If the current map style already provides elevation tiles, they are used. Otherwise, you can define a custom terrain tile server below. It can be a URL template for terrarium-encoded tiles or a tiles.json URL (its encoding will be honored). When no API key and no custom server are defined, public Mapzen Terrarium tiles are used.') }}
+			</NcNoteCard>
+			<NcTextField
+				v-model="state.terrain_tile_server"
+				:label="t('phonetrack', 'Custom terrain tile server URL')"
+				:placeholder="t('phonetrack', 'For example: {example}',
+					{ example: 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png' })"
+				:showTrailingButton="!!state.terrain_tile_server"
+				@update:modelValue="onTerrainTileServerInput"
+				@trailingButtonClick="state.terrain_tile_server = ''; onTerrainTileServerInput()">
+				<template #icon>
+					<ImageFilterHdrOutlineIcon :size="20" />
+				</template>
+				<template #trailing-button-icon>
+					<CloseIcon :size="20" />
+				</template>
+			</NcTextField>
+			<NcNoteCard type="info">
+				{{ t('phonetrack', 'The URL can be a tile template like {terrariumExample} or a tiles.json URL like {jsonExample}.', {
+					terrariumExample: 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png',
+					jsonExample: 'https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=YOUR_KEY',
+				}) }}
+			</NcNoteCard>
 			<NcFormBox>
 				<NcFormBoxSwitch :modelValue="state.proxy_osm"
 					@update:modelValue="onCheckboxChanged($event, 'proxy_osm')">
@@ -79,6 +103,7 @@ import CloseIcon from 'vue-material-design-icons/Close.vue'
 import HelpCircleOutlineIcon from 'vue-material-design-icons/HelpCircleOutline.vue'
 import TimerAlertOutlineIcon from 'vue-material-design-icons/TimerAlertOutline.vue'
 import ArrowDecisionOutlineIcon from 'vue-material-design-icons/ArrowDecisionOutline.vue'
+import ImageFilterHdrOutlineIcon from 'vue-material-design-icons/ImageFilterHdrOutline.vue'
 
 import PhonetrackIcon from './icons/PhonetrackIcon.vue'
 
@@ -112,6 +137,7 @@ export default {
 		HelpCircleOutlineIcon,
 		TimerAlertOutlineIcon,
 		ArrowDecisionOutlineIcon,
+		ImageFilterHdrOutlineIcon,
 		NcNoteCard,
 		NcInputField,
 		NcTextField,
@@ -127,6 +153,7 @@ export default {
 			state: loadState<AdminConfig>('phonetrack', 'admin-config', {
 				pointQuota: 0,
 				maptiler_api_key: '',
+				terrain_tile_server: '',
 				proxy_osm: false,
 				extra_tile_servers: [],
 			}),
@@ -178,6 +205,14 @@ export default {
 				this.saveOptions({
 					maptiler_api_key: this.state.maptiler_api_key,
 				}, true)
+			}, 2000)()
+		},
+
+		onTerrainTileServerInput(): void {
+			delay(() => {
+				this.saveOptions({
+					terrain_tile_server: this.state.terrain_tile_server,
+				}, false)
 			}, 2000)()
 		},
 

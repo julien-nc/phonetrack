@@ -327,6 +327,93 @@ export function getVectorStyles(apiKey, proxy = true) {
 export const TS_RASTER = 0
 export const TS_VECTOR = 1
 
+/**
+ * Public-domain elevation tiles (Mapzen Terrarium, hosted by AWS Open Data),
+ * used as terrain fallback when no API key is set. No API key required.
+ */
+export const TERRAIN_TERRARIUM_SOURCE = {
+	type: 'raster-dem',
+	tiles: ['https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png'],
+	tileSize: 256,
+	maxzoom: 15,
+	encoding: 'terrarium',
+	attribution: 'Elevation data &copy; <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen, tilezen, and contributors</a>',
+}
+
+const TERRAIN_ATTRIBUTION = TERRAIN_TERRARIUM_SOURCE.attribution
+
+/**
+ * Get the raster-dem source spec to use for 3D terrain, in priority order:
+ * 1. the raster-dem source of the currently loaded style, if any (self hosted DEM)
+ * 2. the admin-defined custom terrain tile server (tile template or tiles.json URL),
+ *    proxied through Nextcloud when the proxy setting is enabled
+ * 3. MapTiler terrain tiles, when an API key is set
+ * 4. public Mapzen Terrarium tiles, when no API key is set
+ */
+export function getTerrainSource(settings, map) {
+	// exclude our own 'terrain' source, added by a previous enableTerrain() call
+	const styleSources = map?.getStyle?.()?.sources ?? {}
+	const styleDemSource = Object.entries(styleSources)
+		.find(([sourceId, source]) => sourceId !== 'terrain' && source.type === 'raster-dem')
+	if (styleDemSource) {
+		return { ...styleDemSource[1] }
+	}
+
+	const proxy = settings.proxy_osm !== false
+
+	const customUrl = settings.terrain_tile_server
+	if (customUrl || settings.terrain_tile_server_proxied) {
+		if (proxy) {
+			// the backend synthesizes/rewrites a tiles.json pointing at the proxy route
+			return {
+				type: 'raster-dem',
+				url: generateUrl('/apps/phonetrack/terrain/tiles.json'),
+			}
+		}
+		if (customUrl) {
+			// tile template: Mapzen Terrarium-like encoding
+			if (customUrl.includes('{z}')) {
+				return {
+					type: 'raster-dem',
+					tiles: [customUrl],
+					tileSize: 256,
+					maxzoom: 15,
+					encoding: 'terrarium',
+				}
+			}
+			// otherwise assume a tiles.json URL, MapLibre handles its encoding,
+			// zoom range and attribution itself
+			return {
+				type: 'raster-dem',
+				url: customUrl,
+			}
+		}
+	}
+
+	if (settings.maptiler_api_key) {
+		return {
+			type: 'raster-dem',
+			url: proxy
+				? generateUrl('/apps/phonetrack/maptiler/tiles/terrain-rgb-v2/tiles.json?key=' + settings.maptiler_api_key)
+				: 'https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=' + settings.maptiler_api_key,
+		}
+	}
+
+	// public fallback: Mapzen Terrarium tiles
+	if (proxy) {
+		return {
+			type: 'raster-dem',
+			tiles: [generateUrl('/apps/phonetrack/tiles/terrarium/') + '{x}/{y}/{z}'],
+			tileSize: 256,
+			maxzoom: 15,
+			encoding: 'terrarium',
+			attribution: TERRAIN_ATTRIBUTION,
+		}
+	}
+
+	return { ...TERRAIN_TERRARIUM_SOURCE }
+}
+
 export function getExtraTileServers(tileServers, apiKey, proxy = true) {
 	const formattedServers = {}
 	tileServers.forEach(ts => {

@@ -85,6 +85,14 @@ class PageController extends Controller {
 		$settings['maptiler_api_key'] = $maptilerApiKey;
 
 		$adminProxyOsm = $this->appConfig->getValueString(Application::APP_ID, 'proxy_osm', '1', lazy: true) === '1';
+		// the terrain tile server URL may contain credentials:
+		// only expose it to the client when it is not proxied through Nextcloud
+		$terrainTileServer = $this->appConfig->getValueString(Application::APP_ID, 'terrain_tile_server', lazy: true);
+		if ($adminProxyOsm) {
+			$settings['terrain_tile_server_proxied'] = $terrainTileServer !== '';
+		} else {
+			$settings['terrain_tile_server'] = $terrainTileServer;
+		}
 		$settings['proxy_osm'] = $adminProxyOsm;
 
 		$settings['app_version'] = $this->appConfig->getValueString(Application::APP_ID, 'installed_version');
