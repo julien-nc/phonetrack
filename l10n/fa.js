@@ -2,10 +2,8 @@ OC.L10N.register(
     "phonetrack",
     {
     "PhoneTrack device {device} of session {session} has exited geofence {geofence}" : "PhoneTrack device {device} of session {session} has entered geofence {geofence}",
-    "PhoneTrack device {device} of session {session} is now closer than {meters} m to {device2} of session {session2}" : "{session}",
     "PhoneTrack" : "English",
     "In session \"%s\", device \"%s\" exited geofencing zone \"%s\"." : "فى الجلسه \"%s\"، الجهاز \"%s\" خرج geofencing منطقة \"%s\".",
-    "Device \"%s\" is now closer than %sm to \"%s\"." : "الجهاز \"%s\"الان اقرب من %sمتر من \"%s\".",
     "Delete" : "حذف",
     "Speed" : "سرعت",
     "Battery" : "باتری",
@@ -19,7 +17,6 @@ OC.L10N.register(
     "Name reservation is optional." : "رزرو نام گزینه دلخواه است.",
     "Public session" : "سشن عمومی",
     "Public watch link" : "لینک مشاهده عمومی",
-    "Altitude" : "ارتفاع",
     "Move" : "حرکت",
     "Show lines" : "خطوط را نمایش بده",
     "Hide lines" : "خطوط را پنهان کن",
@@ -56,6 +53,7 @@ OC.L10N.register(
     "West" : "غرب",
     "Session" : "سشن",
     "Time" : "زمان",
+    "Altitude" : "ارتفاع",
     "Shared with {u}" : "با {u} به اشتراک گذاشته شده",
     "years" : "سال ها",
     "days" : "روز ها"

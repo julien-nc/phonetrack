@@ -3,7 +3,6 @@ OC.L10N.register(
     {
     "PhoneTrack device {device} of session {session} has entered geofence {geofence}" : "PhoneTrack-enhet {device} i sessionen {session} har angett geofence {geofence}",
     "PhoneTrack device {device} of session {session} has exited geofence {geofence}" : "PhoneTrack-enhet {device} i sessionen {session} har avslutat geofence {geofence}",
-    "PhoneTrack device {device} of session {session} is now farther than {meters} m from {device2} of session {session2}" : "PhoneTrack device {device} of session {session} is now closer than {meters} m to {device2} of session {session2}",
     "Delete" : "Ta bort",
     "Cancel" : "Avbryt",
     "Speed" : "Hastighet",
@@ -22,6 +21,7 @@ OC.L10N.register(
     "Session name" : "Sessionsnamn",
     "Create a session" : "Skapa en session",
     "Map" : "Karta",
+    "seconds" : "sekunder",
     "About" : "Om",
     "Settings" : "Inställningar",
     "Server address" : "Serveradress",
@@ -71,7 +71,6 @@ OC.L10N.register(
     "Options" : "Alternativ",
     "General" : "Allmänt",
     "points" : "poäng",
-    "seconds" : "sekunder",
     "Theme" : "Tema",
     "dark" : "mörk",
     "Layers to display" : "Lager att visa",

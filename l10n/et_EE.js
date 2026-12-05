@@ -73,7 +73,6 @@ OC.L10N.register(
     "daily" : "kord päevas",
     "weekly" : "kord nädalas",
     "monthly" : "kord kuus",
-    "Automatic purge is triggered daily and will delete points older than selected duration" : "Automaatne kustutamine käivitub kord päevas ja sellega kustutatakse ruumipunktid, mis on valitud ajast vanemad",
     "don't purge" : "ära kustuta",
     "a day" : "kord päevas",
     "a week" : "kord nädalas",
