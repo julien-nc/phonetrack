@@ -58,6 +58,13 @@
 						{{ t('phonetrack', 'Draw line direction arrows') }}
 					</div>
 				</NcFormBoxSwitch>
+				<NcFormBoxSwitch :modelValue="(settings.chart_zoom_shift_required ?? '1') === '1'"
+					@update:modelValue="onCheckboxChanged($event, 'chart_zoom_shift_required')">
+					<div class="checkbox-inner">
+						<MouseVariantIcon :size="20" class="inline-icon" />
+						{{ t('phonetrack', 'Require holding the SHIFT key to zoom charts with the mouse wheel') }}
+					</div>
+				</NcFormBoxSwitch>
 				<NcFormBoxSwitch :modelValue="(settings.draggable_points ?? '1') === '1'"
 					@update:modelValue="onCheckboxChanged($event, 'draggable_points')">
 					<div class="checkbox-inner">
@@ -478,6 +485,7 @@ import OpacityIcon from 'vue-material-design-icons/Opacity.vue'
 import MathNormIcon from 'vue-material-design-icons/MathNorm.vue'
 import ArrowRightIcon from 'vue-material-design-icons/ArrowRight.vue'
 import CursorMoveIcon from 'vue-material-design-icons/CursorMove.vue'
+import MouseVariantIcon from 'vue-material-design-icons/MouseVariant.vue'
 import ViewCompactOutlineIcon from 'vue-material-design-icons/ViewCompactOutline.vue'
 import ChartAreasplineVariantIcon from 'vue-material-design-icons/ChartAreasplineVariant.vue'
 import TextureBoxIcon from 'vue-material-design-icons/TextureBox.vue'
@@ -550,6 +558,7 @@ export default {
 		MathNormIcon,
 		ArrowRightIcon,
 		CursorMoveIcon,
+		MouseVariantIcon,
 		OpacityIcon,
 		ArrowSplitVerticalIcon,
 		UpdateIcon,

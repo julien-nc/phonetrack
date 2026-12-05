@@ -6,7 +6,7 @@
 	<div v-if="device.enabled && device.points?.length > 0"
 		class="charts-container">
 		<NcNoteCard type="info">
-			{{ t('phonetrack', 'You can zoom on the chart by holding the SHIFT key and using the mouse wheel. You can then pan the chart by dragging it with the mouse.') }}
+			{{ zoomHint }}
 		</NcNoteCard>
 		<DeviceChart
 			:device="device"
@@ -152,6 +152,12 @@ export default {
 	},
 
 	computed: {
+		zoomHint() {
+			if ((this.settings.chart_zoom_shift_required ?? '1') === '1') {
+				return t('phonetrack', 'You can zoom on the chart by holding the SHIFT key and using the mouse wheel. You can then pan the chart by dragging it with the mouse.')
+			}
+			return t('phonetrack', 'You can zoom on the chart by using the mouse wheel. You can then pan the chart by dragging it with the mouse.')
+		},
 	},
 
 	watch: {
