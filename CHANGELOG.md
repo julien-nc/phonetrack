@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 1.8.1 – 2026-12-05
+
+### Fixed
+
+- Add a repair migration step which restores the session links of the shares, public shares and devices tables when the 1.0.0 upgrade data copy was skipped on some installs (#148) @julien-nc
+
 ## 1.8.0 – 2026-12-05
 
 ### Added
