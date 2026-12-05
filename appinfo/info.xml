@@ -17,9 +17,10 @@
     <category>multimedia</category>
     <website>https://github.com/julien-nc/phonetrack</website>
     <bugs>https://github.com/julien-nc/phonetrack/issues</bugs>
-    <screenshot>https://github.com/julien-nc/phonetrack/raw/main/img/screenshot1.jpg</screenshot>
-    <screenshot>https://github.com/julien-nc/phonetrack/raw/main/img/screenshot2.jpg</screenshot>
-    <screenshot>https://github.com/julien-nc/phonetrack/raw/main/img/screenshot3.jpg</screenshot>
+    <screenshot>https://github.com/julien-nc/phonetrack/raw/main/img/screenshots/screenshot1.jpg</screenshot>
+    <screenshot>https://github.com/julien-nc/phonetrack/raw/main/img/screenshots/screenshot2.jpg</screenshot>
+    <screenshot>https://github.com/julien-nc/phonetrack/raw/main/img/screenshots/screenshot3.jpg</screenshot>
+    <screenshot>https://github.com/julien-nc/phonetrack/raw/main/img/screenshots/screenshot4.jpg</screenshot>
     <dependencies>
         <nextcloud min-version="34" max-version="36"/>
     </dependencies>
