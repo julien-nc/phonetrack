@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Proxy terrain tile requests (custom terrain tile server and public fallback) via Nextcloud when the proxy admin option is enabled, so the configured URL never reaches users' browsers @julien-nc
 - Add a setting to choose if holding the SHIFT key is required to zoom charts with the mouse wheel @julien-nc
 
+### Removed
+
+- Remove the unused MarkerCluster and PictureCluster map components, left over from a port of gpxpod features that were never wired up @julien-nc
+
 ### Fixed
 
 - Survive clear-text or malformed stored MapTiler API keys instead of crashing the page when loading user settings @julien-nc
