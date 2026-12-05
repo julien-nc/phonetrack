@@ -447,6 +447,82 @@ class PageControllerTest extends TestCase {
 		}
 	}
 
+	public function testIndexProvidesDefaultSettings(): void {
+		$config = Server::get(IConfig::class);
+		foreach (['chart_zoom_shift_required', 'show_mouse_position_control', 'use_sky', 'compact_mode', 'line_border', 'draggable_points'] as $key) {
+			$config->deleteUserValue(self::USER_1, Application::APP_ID, $key);
+		}
+
+		$providedState = null;
+		$initialState = $this->createMock(IInitialState::class);
+		$initialState->method('provideInitialState')
+			->willReturnCallback(function (string $key, $data) use (&$providedState) {
+				$providedState = $data;
+			});
+		$controller = $this->getPageControllerWithInitialState($initialState, self::USER_1);
+
+		$response = $controller->index();
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+
+		$settings = $providedState['settings'];
+		$this->assertEquals('1', $settings['chart_zoom_shift_required']);
+		$this->assertEquals('1', $settings['show_mouse_position_control']);
+		$this->assertEquals('0', $settings['use_sky']);
+		$this->assertEquals('1', $settings['compact_mode']);
+		$this->assertEquals('1', $settings['line_border']);
+		$this->assertEquals('1', $settings['draggable_points']);
+	}
+
+	public function testIndexKeepsSavedSettingsOverDefaults(): void {
+		$config = Server::get(IConfig::class);
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'chart_zoom_shift_required', '0');
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'compact_mode', '0');
+
+		$providedState = null;
+		$initialState = $this->createMock(IInitialState::class);
+		$initialState->method('provideInitialState')
+			->willReturnCallback(function (string $key, $data) use (&$providedState) {
+				$providedState = $data;
+			});
+		$controller = $this->getPageControllerWithInitialState($initialState, self::USER_1);
+
+		try {
+			$controller->index();
+
+			$settings = $providedState['settings'];
+			$this->assertEquals('0', $settings['chart_zoom_shift_required']);
+			$this->assertEquals('0', $settings['compact_mode']);
+		} finally {
+			$config->deleteUserValue(self::USER_1, Application::APP_ID, 'chart_zoom_shift_required');
+			$config->deleteUserValue(self::USER_1, Application::APP_ID, 'compact_mode');
+		}
+	}
+
+	private function getPageControllerWithInitialState(IInitialState $initialState, string $userId): PageController {
+		$container = (new Application())->getContainer();
+		return new PageController(
+			Application::APP_ID,
+			Server::get(IRequest::class),
+			Server::get(LoggerInterface::class),
+			$container->get(IL10N::class),
+			Server::get(SessionMapper::class),
+			$this->sessionService,
+			Server::get(DeviceMapper::class),
+			Server::get(PublicShareMapper::class),
+			Server::get(ShareMapper::class),
+			Server::get(GeofenceMapper::class),
+			Server::get(ProximMapper::class),
+			Server::get(PointMapper::class),
+			$initialState,
+			Server::get(IAppConfig::class),
+			Server::get(IUserManager::class),
+			Server::get(ToolsService::class),
+			Server::get(MapService::class),
+			Server::get(TileServerMapper::class),
+			$userId,
+		);
+	}
+
 	private function getStreamedResponseContent(StreamTraversableResponse $response): string {
 		$content = '';
 		$output = $this->createMock(IOutput::class);

@@ -97,6 +97,8 @@ class PageController extends Controller {
 
 		$settings['app_version'] = $this->appConfig->getValueString(Application::APP_ID, 'installed_version');
 
+		$settings = $this->getDefaultSettings($settings);
+
 		$settings['refresh_duration'] = isset($settings['refresh_duration'])
 			? (int)$settings['refresh_duration']
 			: 125;
@@ -138,6 +140,29 @@ class PageController extends Controller {
 		$this->mapService->addPageCsp($csp, $extraTileServers);
 		$response->setContentSecurityPolicy($csp);
 		return $response;
+	}
+
+	private function getDefaultSettings(array $settings): array {
+		// for vue reactive props, initialize missing ones that have an immediate effect on the UI
+		if (!isset($settings['chart_zoom_shift_required'])) {
+			$settings['chart_zoom_shift_required'] = '1';
+		}
+		if (!isset($settings['show_mouse_position_control'])) {
+			$settings['show_mouse_position_control'] = '1';
+		}
+		if (!isset($settings['use_sky'])) {
+			$settings['use_sky'] = '0';
+		}
+		if (!isset($settings['compact_mode'])) {
+			$settings['compact_mode'] = '1';
+		}
+		if (!isset($settings['line_border'])) {
+			$settings['line_border'] = '1';
+		}
+		if (!isset($settings['draggable_points'])) {
+			$settings['draggable_points'] = '1';
+		}
+		return $settings;
 	}
 
 	/**
