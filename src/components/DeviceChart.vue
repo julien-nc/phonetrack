@@ -424,7 +424,7 @@ export default {
 						zoom: {
 							wheel: {
 								enabled: true,
-								modifierKey: that.settings.chart_zoom_shift_required === '1' ? 'shift' : undefined,
+								modifierKey: (that.settings.chart_zoom_shift_required ?? '1') === '1' ? 'shift' : undefined,
 							},
 
 							pinch: {
