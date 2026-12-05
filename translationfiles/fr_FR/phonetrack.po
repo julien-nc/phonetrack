@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: phonetrack\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
 "POT-Creation-Date: 2026-12-05 01:03+0100\n"
-"PO-Revision-Date: 2026-12-05 00:05\n"
+"PO-Revision-Date: 2026-12-05 00:15\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Language: fr_FR\n"
@@ -27,11 +27,11 @@ msgstr "L'appareil PhoneTrack {device} de la session {session} est sorti de la z
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Activity/ActivityManager.php:68
 msgid "PhoneTrack device {device} of session {session} is now closer than {meters} to {device2} of session {session2}"
-msgstr ""
+msgstr "L'appareil PhoneTrack {device} de la session {session} est maintenant à moins de {meters} m de {device2} de la session {session2}"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Activity/ActivityManager.php:71
 msgid "PhoneTrack device {device} of session {session} is now farther than {meters} from {device2} of session {session2}"
-msgstr ""
+msgstr "L'appareil PhoneTrack {device} de la session {session} est maintenant à plus de {meters} m de {device2} de la session {session2}"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Activity/ActivityManager.php:74
 msgid "You shared PhoneTrack session {session} with {who}"
@@ -103,12 +103,12 @@ msgstr "Alerte de proximité sur PhoneTrack (%s et %s)"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Controller/LogController.php:249
 #, php-format
 msgid "PhoneTrack device \"%s\" is now closer than %s to \"%s\"."
-msgstr ""
+msgstr "L'appareil PhoneTrack \"%s\" est maintenant à moins de %s m de \"%s\"."
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Controller/LogController.php:388
 #, php-format
 msgid "PhoneTrack device \"%s\" is now farther than %s from \"%s\"."
-msgstr ""
+msgstr "L'appareil PhoneTrack \"%s\" est maintenant à plus de %s m de \"%s\"."
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Controller/LogController.php:553
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Controller/LogController.php:684
@@ -176,12 +176,12 @@ msgstr "Dans la session \"%s\", l'appareil \"%s\" est sorti de la zone de géore
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Notification/Notifier.php:64
 #, php-format
 msgid "Device \"%s\" is now closer than %s to \"%s\"."
-msgstr ""
+msgstr "L'appareil \"%s\" est maintenant à moins de %s de \"%s\"."
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Notification/Notifier.php:73
 #, php-format
 msgid "Device \"%s\" is now farther than %s from \"%s\"."
-msgstr ""
+msgstr "L'appareil \"%s\" est maintenant à plus de %s de \"%s\"."
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Notification/Notifier.php:81
 #, php-format
@@ -793,7 +793,7 @@ msgstr "Zoom sur les limites"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2969
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:4228
 msgid "Display chart below the map"
-msgstr ""
+msgstr "Afficher le graphique sous la carte"
 
 #. TRANSLATORS src/components/DeviceListItem.vue:119
 #. TRANSLATORS src/components/NavigationDeviceItem.vue:112
@@ -879,7 +879,7 @@ msgstr "Distance totale"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3388
 msgid "Average speed"
-msgstr ""
+msgstr "Vitesse moyenne"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3393
 #: /home/julien/html/dev/server/apps-extra/phonetrack/templates/maincontent.php:655
@@ -898,19 +898,19 @@ msgstr "Altitude maximum"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3410
 msgid "Average accuracy"
-msgstr ""
+msgstr "Précision moyenne"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3415
 msgid "Worst accuracy"
-msgstr ""
+msgstr "Pire précision"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3421
 msgid "Cumulative battery used"
-msgstr ""
+msgstr "Batterie cumulée utilisée"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3426
 msgid "Average time between points"
-msgstr ""
+msgstr "Temps moyen entre les points"
 
 #. TRANSLATORS src/components/DeviceStatsSidebarTab.vue:9
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3437
@@ -921,7 +921,7 @@ msgstr "Statistiques de l'appareil"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3439
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3441
 msgid "No points to display"
-msgstr ""
+msgstr "Aucun point à afficher"
 
 #. TRANSLATORS src/components/FiltersForm.vue:11
 #. TRANSLATORS src/components/PhonetrackNavigation.vue:79
@@ -939,17 +939,17 @@ msgstr "Derniers jour:heure:min"
 #. TRANSLATORS src/components/FiltersForm.vue:24
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3706
 msgid "Days"
-msgstr ""
+msgstr "Jours"
 
 #. TRANSLATORS src/components/FiltersForm.vue:32
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3708
 msgid "Hours"
-msgstr ""
+msgstr "Heures"
 
 #. TRANSLATORS src/components/FiltersForm.vue:40
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3710
 msgid "Minutes"
-msgstr ""
+msgstr "Minutes"
 
 #. TRANSLATORS src/components/FiltersForm.vue:47
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3712
@@ -1463,7 +1463,7 @@ msgstr "Opacité des lignes"
 #. TRANSLATORS src/components/PhonetrackSettingsDialog.vue:262
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:5092
 msgid "Track tooltip opacity"
-msgstr ""
+msgstr "Opacité de l'info-bulle de suivi"
 
 #. TRANSLATORS src/components/PhonetrackSettingsDialog.vue:287
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:5096
@@ -1626,22 +1626,22 @@ msgstr "Choisissez un appareil"
 #. TRANSLATORS src/components/ProximityAlerts.vue:29
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:5473
 msgid "Low distance limit ({unit})"
-msgstr ""
+msgstr "Limite de distance basse ({unit})"
 
 #. TRANSLATORS src/components/ProximityAlerts.vue:33
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:5475
 msgid "Low distance limit: {lowlimit}"
-msgstr ""
+msgstr "Limite de distance basse : {lowlimit}"
 
 #. TRANSLATORS src/components/ProximityAlerts.vue:38
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:5477
 msgid "High distance limit ({unit})"
-msgstr ""
+msgstr "Limite de distance haute ({unit})"
 
 #. TRANSLATORS src/components/ProximityAlerts.vue:42
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:5479
 msgid "High distance limit: {highlimit}"
-msgstr ""
+msgstr "Limite de distance haute : {highlimit}"
 
 #. TRANSLATORS src/components/ProximityAlerts.vue:72
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:5489
@@ -2059,7 +2059,7 @@ msgstr "Ramener les positions au centre de zone de géorepérage le plus proche"
 #. TRANSLATORS src/components/SessionSharingSidebarTab.vue:102
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:6420
 msgid "Apply current point filters to this link"
-msgstr ""
+msgstr "Appliquer les filtres de points actuels à ce lien"
 
 #. TRANSLATORS src/components/SessionSharingSidebarTab.vue:109
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:6422
@@ -2152,22 +2152,22 @@ msgstr "Rechercher un lieu"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8388
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8390
 msgid "Hide chart"
-msgstr ""
+msgstr "Cacher le graphique"
 
 #. TRANSLATORS src/components/map/MaplibreMap.vue:34
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8392
 msgid "WebGL is not available"
-msgstr ""
+msgstr "WebGL n'est pas disponible"
 
 #. TRANSLATORS src/components/map/MaplibreMap.vue:39
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8394
 msgid "The map needs WebGL to be rendered but it is disabled in your browser or not supported by your hardware."
-msgstr ""
+msgstr "La carte a besoin de WebGL pour être affichée mais c'est désactivé dans votre navigateur ou non pris en charge par votre matériel."
 
 #. TRANSLATORS src/components/map/MaplibreMap.vue:40
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8396
 msgid "Enable WebGL (hardware acceleration) or allow it for this website to display the map."
-msgstr ""
+msgstr "Activez WebGL (accélération matérielle) ou autorisez-le sur ce site Web pour afficher la carte."
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8688
 msgid "Start"
@@ -2523,7 +2523,7 @@ msgstr "mensuel"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/phonetrack.js:1536
 msgid "Automatic purge is triggered daily and will delete points older than the beginning of the previous selected period, so the current and previous periods are always kept"
-msgstr ""
+msgstr "La purge automatique est déclenchée quotidiennement et supprimera les points plus anciens que le début de la période sélectionnée précédente, ainsi les périodes actuelles et précédentes sont toujours conservées"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/phonetrack.js:1539
 msgid "don't purge"
@@ -3435,20 +3435,20 @@ msgstr "Date maximum : {value}"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:760
 msgid "Last {n} day"
 msgid_plural "Last {n} days"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Dernier {n} jour"
+msgstr[1] "Derniers {n} jours"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:763
 msgid "Last {n} hour"
 msgid_plural "Last {n} hours"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Dernière {n} heure"
+msgstr[1] "Dernières {n} heures"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:766
 msgid "Last {n} minute"
 msgid_plural "Last {n} minutes"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Dernière {n} minute"
+msgstr[1] "Dernières {n} minutes"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:770
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:774
@@ -3709,7 +3709,7 @@ msgstr "Url du style.json"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/templates/maincontent.php:329
 #, php-format
 msgid "For example : %s or %s"
-msgstr ""
+msgstr "Par exemple : %s ou %s"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/templates/maincontent.php:330
 msgid "Access token (API key)"
