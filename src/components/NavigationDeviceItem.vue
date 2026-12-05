@@ -10,6 +10,7 @@
 			deviceActive: device.enabled,
 		}"
 		:editable="false"
+		:active="device.enabled"
 		:draggable="true"
 		:forceDisplayActions="true"
 		:forceMenu="false"
@@ -267,10 +268,6 @@ export default {
 
 :deep(.app-navigation-entry .status-icon) {
 	color: var(--color-main-text) !important;
-}
-
-:deep(.app-navigation-entry.active .status-icon) {
-	color: var(--color-primary-element-text) !important;
 }
 
 .deviceActive {
