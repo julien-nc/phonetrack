@@ -34,7 +34,21 @@ class ToolsService {
 		if ($rawValue === '') {
 			return '';
 		}
-		return $this->crypto->decrypt($rawValue);
+		return $this->decryptUserValue($rawValue);
+	}
+
+	/**
+	 * Decrypt a value stored by the app with ICrypto::encrypt().
+	 * Fall back to the raw value when it is not valid ciphertext, e.g. a
+	 * clear-text value left behind by an older app version or a manual edit,
+	 * so that a bad stored value does not break the whole page.
+	 */
+	public function decryptUserValue(string $value): string {
+		try {
+			return $this->crypto->decrypt($value);
+		} catch (\Throwable) {
+			return $value;
+		}
 	}
 
 	public function setEncryptedUserValue(string $userId, string $key, string $value): void {

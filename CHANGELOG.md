@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Survive clear-text or malformed stored MapTiler API keys instead of crashing the page when loading user settings @julien-nc
+
 ## 1.7.0 – 2026-12-03
 
 ### Added
