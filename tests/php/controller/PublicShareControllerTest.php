@@ -148,6 +148,27 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertEquals([$lastTs], $timestamps);
 	}
 
+	public function testGetDevicePointsWithZeroMaxPointsReturnsPoints(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-zero-maxpoints-test');
+		$ts1 = $now - 60;
+		$ts2 = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.6, -2.8, $ts1, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $ts2, useragent: 'test');
+
+		$share = $this->createShare($session, []);
+
+		// an empty "max number of points to load" user setting is sent as an empty
+		// request param which is cast to 0 by the dispatcher, it must not result in
+		// an empty point list (refs #128)
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId(), 0);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		// the limit is clamped to 1, so the most recent point is returned
+		$timestamps = array_map(fn ($point) => $point->getTimestamp(), $response->getData());
+		$this->assertEquals([$ts2], $timestamps);
+	}
+
 	public function testGetDevicePointsLastPosOnlyWithCombine(): void {
 		$now = time();
 		[$session, $device] = $this->createSessionWithDevice('pubshare-lastposonly-combine-test');
