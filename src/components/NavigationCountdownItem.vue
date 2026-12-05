@@ -57,6 +57,8 @@ import DurationCountdown from './DurationCountdown.vue'
 
 import { emit } from '@nextcloud/event-bus'
 
+import { getNumericSetting } from '../utils.js'
+
 const DEFAULT_DURATION = 120
 
 export default {
@@ -86,7 +88,7 @@ export default {
 
 	data() {
 		return {
-			duration: this.settings?.refresh_duration ?? DEFAULT_DURATION,
+			duration: getNumericSetting(this.settings, 'refresh_duration', DEFAULT_DURATION),
 			countdownPaused: false,
 		}
 	},
@@ -96,11 +98,11 @@ export default {
 
 	watch: {
 		'settings.refresh_duration': function(newValue) {
-			this.updateCountdownDuration(newValue)
+			this.updateCountdownDuration(getNumericSetting(this.settings, 'refresh_duration', DEFAULT_DURATION))
 		},
 
 		'settings.applyfilters': function(newValue) {
-			this.updateCountdownDuration(this.settings?.refresh_duration ?? DEFAULT_DURATION)
+			this.updateCountdownDuration(getNumericSetting(this.settings, 'refresh_duration', DEFAULT_DURATION))
 		},
 	},
 
@@ -115,7 +117,7 @@ export default {
 		onRefreshClick(e) {
 			console.debug('Refresh click')
 			emit('refresh-clicked')
-			this.updateCountdownDuration(this.settings?.refresh_duration ?? DEFAULT_DURATION)
+			this.updateCountdownDuration(getNumericSetting(this.settings, 'refresh_duration', DEFAULT_DURATION))
 		},
 
 		onCountdownFinish() {

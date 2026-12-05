@@ -17,6 +17,22 @@ export const METERSTOMILES = 0.0006213711
 export const METERSTOFOOT = 3.28084
 export const METERSTONAUTICALMILES = 0.000539957
 
+/**
+ * Get a numeric setting value.
+ * Settings are stored as raw strings, the value can be missing, empty or
+ * otherwise not numeric. In that case the default value is used so that
+ * consumers never receive NaN (refs #128).
+ *
+ * @param {object|null} settings the app settings
+ * @param {string} key the setting key
+ * @param {number} defaultValue the value to use when the setting is not numeric
+ * @return {number} the setting value
+ */
+export function getNumericSetting(settings, key, defaultValue) {
+	const value = parseFloat(settings?.[key])
+	return isNaN(value) ? defaultValue : value
+}
+
 export const floatFields = [
 	{
 		key: 'altitude',

@@ -59,15 +59,15 @@
 							:map="map"
 							:layerId="'device-' + d.id"
 							:filters="filters"
-							:lineWidth="parseFloat(state.settings.line_width ?? 6)"
+							:lineWidth="numericSetting('line_width', 6)"
 							:color="d.color ?? undefined"
 							:borderColor="deviceBorderColor"
 							:border="(state.settings.line_border ?? '1') === '1'"
 							:arrows="state.settings.direction_arrows === '1'"
-							:arrowsSpacing="parseFloat(state.settings.arrows_spacing ?? 200)"
-							:arrowsScaleFactor="parseFloat(state.settings.arrows_scale_factor ?? 1)"
+							:arrowsSpacing="numericSetting('arrows_spacing', 200)"
+							:arrowsScaleFactor="numericSetting('arrows_scale_factor', 1)"
 							:draggablePoints="(state.settings.draggable_points ?? '1') === '1'"
-							:opacity="parseFloat(state.settings.line_opacity ?? 1)"
+							:opacity="numericSetting('line_opacity', 1)"
 							:cutDistance="parseFloat(state.settings.cutdistance) || null"
 							:cutTime="parseFloat(state.settings.cuttime) || null"
 							:distanceUnit="state.settings.distance_unit ?? 'metric'" />
@@ -77,15 +77,15 @@
 							:layerId="'device-' + d.id"
 							:colorCriteria="d.colorCriteria"
 							:filters="filters"
-							:lineWidth="parseFloat(state.settings.line_width ?? 6)"
+							:lineWidth="numericSetting('line_width', 6)"
 							:color="d.color ?? undefined"
 							:borderColor="deviceBorderColor"
 							:border="(state.settings.line_border ?? '1') === '1'"
 							:arrows="state.settings.direction_arrows === '1'"
-							:arrowsSpacing="parseFloat(state.settings.arrows_spacing ?? 200)"
-							:arrowsScaleFactor="parseFloat(state.settings.arrows_scale_factor ?? 1)"
+							:arrowsSpacing="numericSetting('arrows_spacing', 200)"
+							:arrowsScaleFactor="numericSetting('arrows_scale_factor', 1)"
 							:draggablePoints="(state.settings.draggable_points ?? '1') === '1'"
-							:opacity="parseFloat(state.settings.line_opacity ?? 1)"
+							:opacity="numericSetting('line_opacity', 1)"
 							:cutDistance="parseFloat(state.settings.cutdistance) || null"
 							:cutTime="parseFloat(state.settings.cuttime) || null"
 							:distanceUnit="state.settings.distance_unit ?? 'metric'" />
@@ -149,7 +149,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 
 import PhonetrackNavigation from './components/PhonetrackNavigation.vue'
 
-import { getFiltersFromSettings, getDisplayedChartDatasets, getFilteredPoints } from './utils.js'
+import { getFiltersFromSettings, getDisplayedChartDatasets, getFilteredPoints, getNumericSetting } from './utils.js'
 import { getCurrentUser } from '@nextcloud/auth'
 
 import { defineAsyncComponent } from 'vue'
@@ -467,6 +467,10 @@ export default {
 	},
 
 	methods: {
+		numericSetting(key, defaultValue) {
+			return getNumericSetting(this.state.settings, key, defaultValue)
+		},
+
 		storeBounds({ north, east, south, west }) {
 			this.mapNorth = north
 			this.mapEast = east
@@ -1262,7 +1266,7 @@ export default {
 			const reqParams = {
 				params: {
 					maxPoints: device.lineEnabled
-						? this.state.settings.nbpointsload ?? 1000
+						? this.numericSetting('nbpointsload', 1000)
 						: 1,
 
 					combine: false,
@@ -1307,7 +1311,7 @@ export default {
 			const reqParams = {
 				params: {
 					maxPoints: device.lineEnabled
-						? this.state.settings.nbpointsload ?? 1000
+						? this.numericSetting('nbpointsload', 1000)
 						: 1,
 
 					// we will always get the most recent points in priority

@@ -86,6 +86,7 @@ import {
 import { mapImages, mapVectorImages, webglSupported } from '../../mapUtils.js'
 import { GlobeControl, ImageControl, MousePositionControl, TerrainControl, TileControl } from '../../mapControls.js'
 import { maplibreForwardGeocode } from '../../nominatimGeocoder.js'
+import { getNumericSetting } from '../../utils.js'
 
 import VMarker from './VMarker.vue'
 import DeviceChart from '../DeviceChart.vue'
@@ -226,8 +227,7 @@ export default {
 
 	computed: {
 		tooltipOpacity() {
-			const parsed = parseFloat(this.settings?.tooltip_opacity)
-			return isNaN(parsed) ? 0.6 : parsed
+			return getNumericSetting(this.settings, 'tooltip_opacity', 0.6)
 		},
 
 		showBottomChart() {
@@ -332,6 +332,10 @@ export default {
 	},
 
 	methods: {
+		numericSetting(key, defaultValue) {
+			return getNumericSetting(this.settings, key, defaultValue)
+		},
+
 		onGetMapBounds(e) {
 			const bounds = this.map.getBounds()
 			e.north = bounds.getNorth()
@@ -360,16 +364,16 @@ export default {
 			const restoredStyleObj = this.styles[restoredStyleKey]
 
 			// values that are saved in private page
-			const centerLngLat = (this.settings.centerLat !== undefined && this.settings.centerLng !== undefined)
-				? [parseFloat(this.settings.centerLng), parseFloat(this.settings.centerLat)]
-				: [0, 0]
+			// an empty or malformed stored value falls back to the default,
+			// maplibre fails to render the map with a NaN zoom/center (refs #128)
+			const centerLngLat = [this.numericSetting('centerLng', 0), this.numericSetting('centerLat', 0)]
 			const mapOptions = {
 				container: 'phonetrack-map',
 				style: restoredStyleObj.uri ? restoredStyleObj.uri : restoredStyleObj,
 				center: centerLngLat,
-				zoom: this.settings.zoom ?? 1,
-				pitch: this.settings.pitch ?? 0,
-				bearing: this.settings.bearing ?? 0,
+				zoom: this.numericSetting('zoom', 1),
+				pitch: this.numericSetting('pitch', 0),
+				bearing: this.numericSetting('bearing', 0),
 				maxPitch: 75,
 				maxZoom: restoredStyleObj.maxzoom ? (restoredStyleObj.maxzoom - 0.01) : DEFAULT_MAP_MAX_ZOOM,
 				transformRequest: (url, resourceType) => {
