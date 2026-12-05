@@ -326,7 +326,7 @@ echo '</ul>' . "\n";
 						<p><?php p($l->t('Server name')); ?> :</p>
 						<input type="text" id="mapboxtileservername" title="<?php p($l->t('For example : my custom server')); ?>"/>
 						<p><?php p($l->t('Style.json url')); ?> :</p>
-						<input type="text" id="mapboxtileserverurl" title="<?php p($l->t('For example : mapbox://styles/mapbox/bright-v8 or https://your.openmaptiles.server:PORT/styles/osm-bright/style.json')); ?>"/>
+						<input type="text" id="mapboxtileserverurl" title="<?php p($l->t('For example : %s or %s', ['mapbox://styles/mapbox/bright-v8', 'https://your.openmaptiles.server:PORT/styles/osm-bright/style.json'])); ?>"/>
 						<p><?php p($l->t('Access token (API key)')); ?> :</p>
 						<input type="text" id="mapboxtiletoken"/>
 						<button id="addmapboxtileserver"><i class="fa fa-plus-circle" aria-hidden="true" style="color:green;"></i> <?php p($l->t('Add')); ?></button>
