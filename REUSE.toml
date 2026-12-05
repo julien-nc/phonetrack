@@ -30,7 +30,7 @@ SPDX-FileCopyrightText = "2018-2024 Google LLC"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-path = ["img/screenshot1.jpg", "img/screenshot2.jpg", "img/screenshot3.jpg", "img/favicon.png", "img/favicon.ico"]
+path = ["img/screenshots/screenshot1.jpg", "img/screenshots/screenshot2.jpg", "img/screenshots/screenshot3.jpg", "img/screenshots/screenshot4.jpg"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2017-2024 Nextcloud GmbH and Nextcloud contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
