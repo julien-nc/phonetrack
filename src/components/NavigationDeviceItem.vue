@@ -21,8 +21,9 @@
 		@dragstart="onDragStart"
 		@dragend="onDragEnd"
 		@click="onClick">
-		<template v-if="device.enabled" #icon>
+		<template #icon>
 			<NcColorPicker
+				v-if="device.enabled"
 				class="app-navigation-entry-bullet-wrapper"
 				:modelValue="device.color"
 				@update:modelValue="updateColor">
@@ -36,8 +37,8 @@
 				</template>
 			</NcColorPicker>
 		</template>
-		<template v-if="device.enabled || timerOn" #counter>
-			<div class="counter">
+		<template #counter>
+			<div v-if="device.enabled || timerOn" class="counter">
 				<div v-if="device.enabled && device.lineEnabled" :title="t('phonetrack', 'Show line')">
 					<ChartTimelineVariantIcon
 						class="status-icon"

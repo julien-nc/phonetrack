@@ -38,9 +38,9 @@
 				<CursorMoveIcon v-if="isDragged" :size="20" class="icon-move" />
 			</div>
 		</template>
-		<template v-if="device.enabled" #icon>
+		<template #icon>
 			<NcLoadingIcon v-if="device.loading" />
-			<NcColorPicker v-else
+			<NcColorPicker v-else-if="device.enabled"
 				class="app-navigation-entry-bullet-wrapper"
 				:modelValue="device.color"
 				@update:modelValue="updateColor">
