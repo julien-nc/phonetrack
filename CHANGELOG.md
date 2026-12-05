@@ -4,13 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## Unreleased
+## 1.8.0 – 2026-12-05
 
 ### Added
 
 - Use the raster-dem source of the current map style for 3D terrain when available, allow the admin to define a custom terrain tile server and fall back on public Mapzen Terrarium tiles when no MapTiler API key is set @julien-nc
 - Proxy terrain tile requests (custom terrain tile server and public fallback) via Nextcloud when the proxy admin option is enabled, so the configured URL never reaches users' browsers @julien-nc
 - Add a setting to choose if holding the SHIFT key is required to zoom charts with the mouse wheel @julien-nc
+
+### Changed
+
+- Update npm and composer packages @julien-nc
+- Update and write translations @julien-nc
+- Refresh the app screenshots for the new Vue UI @julien-nc
 
 ### Removed
 
@@ -19,6 +25,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - Survive clear-text or malformed stored MapTiler API keys instead of crashing the page when loading user settings @julien-nc
+- Provide the default user settings server-side like gpxpod instead of relying on frontend fallbacks, so the UI always receives a complete set of settings (this also fixes the SHIFT chart zoom default when the setting was never saved) @julien-nc
+- Respect the distance unit for proximity alerts: limits are edited and shown in the user's unit in the proximity sidebar, and notifications, emails and activity entries are formatted with the recipient's or share owner's unit instead of always using meters @julien-nc
+- Use the share owner's distance unit on public share pages: every value shown to a visitor was always displayed in metric units regardless of the owner's preference, the owner's unit is now provided in the initial state and the visitor can still switch unit ephemerally @julien-nc
+- Use the active nav item styling for enabled devices and update the device nav item visuals (colored dot, status icons) immediately when a device is enabled @julien-nc
 
 ## 1.7.0 – 2026-12-03
 
