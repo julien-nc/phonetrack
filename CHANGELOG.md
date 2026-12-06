@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Fixed
 
 - Add a repair migration step which restores the session links of the shares, public shares and devices tables when the 1.0.0 upgrade data copy was skipped on some installs (#148) @julien-nc
+- Never run point queries with a limit of 0: an empty "max number of points to load" setting was sent as an empty maxPoints parameter, cast to 0 and produced LIMIT 0, silently returning no point on every refresh of the new UI; the limit is now clamped to at least 1 @julien-nc
+- Fall back to defaults for empty or malformed numeric settings: a cleared "max number of points per device to load" input broke the points request and could feed NaN to maplibre paint properties or the map viewport; parsing is now centralized in a getNumericSetting() helper used for every setting consumed as a number @julien-nc
+- Never return more points than requested in combine mode: when the recent point segment had already filled the maxPoints quota, the old segment query was still run and added one extra point on top of it; it is now skipped entirely @julien-nc
+- Fall back to empty (inactive) filters for empty or non-numeric stored min/max filter values in the filter form instead of producing NaN @julien-nc
 
 ## 1.8.0 – 2026-12-05
 
