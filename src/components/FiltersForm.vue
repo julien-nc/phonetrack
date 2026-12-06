@@ -301,6 +301,16 @@ export default {
 
 	methods: {
 		getFloatFiltersFromSettings() {
+			// settings are stored as raw strings and can be empty or not numeric,
+			// in that case the filter falls back to '' (no filter) instead of NaN
+			const parseIntOrEmpty = (value) => {
+				const parsed = parseInt(value)
+				return isNaN(parsed) ? '' : parsed
+			}
+			const parseFloatOrEmpty = (value) => {
+				const parsed = parseFloat(value)
+				return isNaN(parsed) ? '' : parsed
+			}
 			return {
 				timestampmin: this.settings.timestampmin ? moment.unix(this.settings.timestampmin).toDate() : null,
 				timestampmax: this.settings.timestampmax ? moment.unix(this.settings.timestampmax).toDate() : null,
@@ -309,25 +319,26 @@ export default {
 				lastmins: this.settings.lastmins ?? '',
 				...['satellites'].reduce((acc, key) => {
 					acc[key + 'min'] = this.settings[key + 'min']
-						? parseInt(this.settings[key + 'min'])
+						? parseIntOrEmpty(this.settings[key + 'min'])
 						: ''
 					acc[key + 'max'] = this.settings[key + 'max']
-						? parseInt(this.settings[key + 'max'])
+						? parseIntOrEmpty(this.settings[key + 'max'])
 						: ''
 					return acc
 				}, {}),
 
 				...floatFields.reduce((acc, f) => {
-					acc[f.key + 'min'] = f.formatter && this.settings[f.key + 'min']
-						? parseFloat(f.formatter(this.settings[f.key + 'min'], this.settings.distance_unit ?? 'metric'))
-						: this.settings[f.key + 'min']
-							? parseFloat(this.settings[f.key + 'min'])
-							: ''
-					acc[f.key + 'max'] = f.formatter && this.settings[f.key + 'max']
-						? parseFloat(f.formatter(this.settings[f.key + 'max'], this.settings.distance_unit ?? 'metric'))
-						: this.settings[f.key + 'max']
-							? parseFloat(this.settings[f.key + 'max'])
-							: ''
+					const parseField = (minMax) => {
+						const stored = this.settings[f.key + minMax]
+						if (!stored) {
+							return ''
+						}
+						return parseFloatOrEmpty(f.formatter
+							? f.formatter(stored, this.settings.distance_unit ?? 'metric')
+							: stored)
+					}
+					acc[f.key + 'min'] = parseField('min')
+					acc[f.key + 'max'] = parseField('max')
 					return acc
 				}, {}),
 			}
