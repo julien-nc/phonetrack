@@ -194,6 +194,30 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertEquals([$lastTs], $afterTimestamps);
 	}
 
+	public function testGetDevicePointsWithCombineStopsWhenPointQuotaIsReached(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-combine-quota-test');
+		$oldTs = $now - 5 * 3600;
+		$lastTs = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.5, -2.9, $oldTs, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $lastTs, useragent: 'test');
+
+		$share = $this->createShare($session, []);
+
+		// the recent segment fills the whole maxPoints quota, no old point must
+		// be added on top of it
+		$response = $this->publicShareController->getDevicePoints(
+			$share->getSharetoken(), $device->getId(),
+			maxPoints: 1, minTimestamp: $lastTs - 60, maxTimestamp: $lastTs, combine: true,
+		);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$data = $response->getData();
+		$this->assertEquals([], $data['before']);
+		$afterTimestamps = array_map(fn ($point) => $point->getTimestamp(), $data['after']);
+		$this->assertEquals([$lastTs], $afterTimestamps);
+	}
+
 	public function testGetDevicePointsWithPublicViewTokenReturnsPointsWhenSessionIsPublic(): void {
 		$now = time();
 		[$session, $device] = $this->createSessionWithDevice('pubshare-watch-link-public-test');

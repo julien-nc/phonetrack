@@ -1222,15 +1222,18 @@ class SessionService {
 		}
 		if ($maxTimestamp !== null) {
 			// get maxPoints - the number of recent points
-			$points['before'] = $this->pointMapper->getDevicePoints(
-				$deviceId, $oldMinTimestamp, $maxTimestamp, $maxPoints - count($points['after']),
-				$minSatellites, $maxSatellites,
-				$minAltitude, $maxAltitude,
-				$minAccuracy, $maxAccuracy,
-				$minBatteryLevel, $maxBatteryLevel,
-				$minSpeed, $maxSpeed,
-				$minBearing, $maxBearing,
-			);
+			$remaining = $maxPoints - count($points['after']);
+			if ($remaining > 0) {
+				$points['before'] = $this->pointMapper->getDevicePoints(
+					$deviceId, $oldMinTimestamp, $maxTimestamp, $remaining,
+					$minSatellites, $maxSatellites,
+					$minAltitude, $maxAltitude,
+					$minAccuracy, $maxAccuracy,
+					$minBatteryLevel, $maxBatteryLevel,
+					$minSpeed, $maxSpeed,
+					$minBearing, $maxBearing,
+				);
+			}
 		}
 		return $points;
 	}

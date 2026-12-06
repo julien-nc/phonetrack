@@ -176,8 +176,7 @@ class PointMapper extends QBMapper {
 		// sort order is DESC to make sure we get the most recent points with the limit (maxPoints),
 		// we reverse the order anyway
 		$qb->orderBy('timestamp', 'DESC');
-		// maxPoints can be 0 or negative when the frontend setting is empty or
-		// when the combined query already returned more points than maxPoints,
+		// maxPoints can be 0 when the frontend setting is empty,
 		// a limit of 0 would silently return no point at all
 		$qb->setMaxResults(max(1, $maxPoints));
 
