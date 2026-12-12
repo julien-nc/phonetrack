@@ -509,6 +509,11 @@ export default {
 		},
 
 		onShowFilters() {
+			// toggle: close the sidebar if the filters are already displayed in it
+			if (this.showSidebar && this.showFiltersSidebar) {
+				this.showSidebar = false
+				return
+			}
 			this.sidebarDeviceId = null
 			this.sidebarSessionId = null
 			this.showSidebar = true
