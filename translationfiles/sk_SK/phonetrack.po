@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: phonetrack\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
 "POT-Creation-Date: 2026-12-05 01:03+0100\n"
-"PO-Revision-Date: 2026-12-05 00:05\n"
+"PO-Revision-Date: 2026-12-12 12:06\n"
 "Last-Translator: \n"
 "Language-Team: Slovak\n"
 "Language: sk_SK\n"
@@ -27,11 +27,11 @@ msgstr "Zariadenie PhoneTrack {device} záznamu {session} opustilo geoplot {geof
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Activity/ActivityManager.php:68
 msgid "PhoneTrack device {device} of session {session} is now closer than {meters} to {device2} of session {session2}"
-msgstr ""
+msgstr "PhoneTrack zariadenie {device} záznamu {session} je práve bližšie, ako {meters} k zariadeniu {device2} záznamu {session2}"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Activity/ActivityManager.php:71
 msgid "PhoneTrack device {device} of session {session} is now farther than {meters} from {device2} of session {session2}"
-msgstr ""
+msgstr "PhoneTrack zariadenie {device} záznamu {session} je práve ďalej, ako {meters} od zariadenia {device2} záznamu {session2}"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Activity/ActivityManager.php:74
 msgid "You shared PhoneTrack session {session} with {who}"
@@ -103,12 +103,12 @@ msgstr "PhoneTrack upozornenie na vzdialenosť (%s a %s)"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Controller/LogController.php:249
 #, php-format
 msgid "PhoneTrack device \"%s\" is now closer than %s to \"%s\"."
-msgstr ""
+msgstr "Zariadenie PhoneTrack s názvom \"%s\" je práve bližšie ako %s k \"%s\"."
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Controller/LogController.php:388
 #, php-format
 msgid "PhoneTrack device \"%s\" is now farther than %s from \"%s\"."
-msgstr ""
+msgstr "Zariadenie PhoneTrack s názvom \"%s\" je práve ďalej než %s k \"%s\"."
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Controller/LogController.php:553
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Controller/LogController.php:684
@@ -176,12 +176,12 @@ msgstr "V relácii \"%s\", zariadenie \"%s\" vystúpilo zo zóny geoplota \"%s\"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Notification/Notifier.php:64
 #, php-format
 msgid "Device \"%s\" is now closer than %s to \"%s\"."
-msgstr ""
+msgstr "Zariadenie \"%s\" je teraz bližšie ako %s k \"%s\"."
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Notification/Notifier.php:73
 #, php-format
 msgid "Device \"%s\" is now farther than %s from \"%s\"."
-msgstr ""
+msgstr "Zariadenie \"%s\" je teraz ďalej ako %s k \"%s\"."
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/lib/Notification/Notifier.php:81
 #, php-format
@@ -879,7 +879,7 @@ msgstr "Celková vzdialenosť"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3388
 msgid "Average speed"
-msgstr ""
+msgstr "Priemerná rýchlosť"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3393
 #: /home/julien/html/dev/server/apps-extra/phonetrack/templates/maincontent.php:655
@@ -898,11 +898,11 @@ msgstr "Maximálna výška"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3410
 msgid "Average accuracy"
-msgstr ""
+msgstr "Priemerná presnosť"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3415
 msgid "Worst accuracy"
-msgstr ""
+msgstr "Najhoršia presnosť"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3421
 msgid "Cumulative battery used"
@@ -939,17 +939,17 @@ msgstr "Posledný deň:hodinu:min"
 #. TRANSLATORS src/components/FiltersForm.vue:24
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3706
 msgid "Days"
-msgstr ""
+msgstr "Dní"
 
 #. TRANSLATORS src/components/FiltersForm.vue:32
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3708
 msgid "Hours"
-msgstr ""
+msgstr "Hodín"
 
 #. TRANSLATORS src/components/FiltersForm.vue:40
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3710
 msgid "Minutes"
-msgstr ""
+msgstr "Minút"
 
 #. TRANSLATORS src/components/FiltersForm.vue:47
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3712
@@ -2154,7 +2154,7 @@ msgstr "Hľadanie polohy"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8388
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8390
 msgid "Hide chart"
-msgstr ""
+msgstr "Skryť graf"
 
 #. TRANSLATORS src/components/map/MaplibreMap.vue:34
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8392
@@ -3437,26 +3437,26 @@ msgstr "Max. dátum: {value}"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:760
 msgid "Last {n} day"
 msgid_plural "Last {n} days"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Posledný {n} deň"
+msgstr[1] "Posledné {n} dni"
+msgstr[2] "Posledného {n} dňa"
+msgstr[3] "Posledných {n} dní"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:763
 msgid "Last {n} hour"
 msgid_plural "Last {n} hours"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Posledná {n} hodina"
+msgstr[1] "Posledné {n} hodiny"
+msgstr[2] "Posledných {n} hodiny"
+msgstr[3] "Posledných {n} hodín"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:766
 msgid "Last {n} minute"
 msgid_plural "Last {n} minutes"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Posledná {n} minúta"
+msgstr[1] "Posledné {n} minúty"
+msgstr[2] "Posledných {n} minút"
+msgstr[3] "Posledných {n} minút"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:770
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/utils.js:774
@@ -3717,7 +3717,7 @@ msgstr "Style.json url"
 #: /home/julien/html/dev/server/apps-extra/phonetrack/templates/maincontent.php:329
 #, php-format
 msgid "For example : %s or %s"
-msgstr ""
+msgstr "Napríklad: %s alebo %s"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/templates/maincontent.php:330
 msgid "Access token (API key)"
