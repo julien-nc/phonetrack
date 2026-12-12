@@ -33,7 +33,16 @@ import 'leaflet-dialog/Leaflet.Dialog.js'
 import 'leaflet-dialog/Leaflet.Dialog.css'
 import hotlinePluginImport from 'leaflet-hotline'
 import Countdown from 'ds-countdown/lib/countdown.bundle.js'
-import moment from '@nextcloud/moment'
+import {
+	dateToUnix,
+	formatDateIso,
+	formatDateTime,
+	nowUnix,
+	parseDate,
+	parseDateTimeString,
+	shiftIsoDate,
+	toUnix,
+} from './utils/dateFormat.js'
 import axios, { isCancel } from '@nextcloud/axios'
 import { getDialogBuilder, getFilePickerBuilder, showMessage } from '@nextcloud/dialogs'
 
@@ -715,7 +724,7 @@ if (typeof L.Control.Elevation === 'function') {
 	}
 
 	function addPointClickMap(e) {
-		addPointDB(e.latlng.lat.toFixed(6), e.latlng.lng.toFixed(6), null, null, null, null, moment())
+		addPointDB(e.latlng.lat.toFixed(6), e.latlng.lng.toFixed(6), null, null, null, null, nowUnix())
 		leaveAddPointMode()
 	}
 
@@ -1008,7 +1017,6 @@ if (typeof L.Control.Elevation === 'function') {
 	/// ///////////// SAVE/RESTORE OPTIONS /////////////////////
 
 	function restoreOptions() {
-		let mom
 		const url = generateUrl('/apps/phonetrack/getOptionsValues')
 		const req = {
 		}
@@ -1051,8 +1059,7 @@ if (typeof L.Control.Elevation === 'function') {
 									elem.val(optionsValues[k])
 								} else {
 									try {
-										mom = moment.unix(parseInt(optionsValues[k]))
-										elem.val(mom.format('YYYY-MM-DD'))
+										elem.val(formatDateIso(parseDate(parseInt(optionsValues[k]))))
 									} catch (err) {
 										console.error(err)
 										elem.val('')
@@ -1184,7 +1191,7 @@ if (typeof L.Control.Elevation === 'function') {
 					if (elem.val() === '') {
 						value = ''
 					} else {
-						value = moment(elem.val()).unix()
+						value = toUnix(elem.val())
 					}
 				}
 			}
@@ -2178,12 +2185,10 @@ if (typeof L.Control.Elevation === 'function') {
 			if (phonetrack.countdown) {
 				phonetrack.countdown.targetTime = null
 			}
-			const targetMom = moment()
-			targetMom.add(updateinterval / 1000, 'seconds')
 			// launch countdown
 			phonetrack.countdown = new Countdown({
 				id: 'countdown',
-				targetTime: targetMom.format('YYYY-MM-DD HH:mm:ss'),
+				targetTime: formatDateTime(new Date(Date.now() + updateinterval)),
 				noDay: false,
 				hideDayAtZero: true,
 				separator: ':',
@@ -2390,8 +2395,8 @@ if (typeof L.Control.Elevation === 'function') {
 		let timestampMax = null
 		const tab = $('#filterPointsTable')
 		const dateminstr = tab.find('input#datemin').val()
-		let hourminstr, minminstr, secminstr, momMin
-		let hourmaxstr, minmaxstr, secmaxstr, momMax
+		let hourminstr, minminstr, secminstr, minDate
+		let hourmaxstr, minmaxstr, secmaxstr, maxDate
 		if (dateminstr) {
 			hourminstr = parseInt(tab.find('input#hourmin').val())
 			minminstr = parseInt(tab.find('input#minutemin').val())
@@ -2400,19 +2405,17 @@ if (typeof L.Control.Elevation === 'function') {
 			minminstr = isNaN(minminstr) ? 0 : minminstr
 			secminstr = isNaN(secminstr) ? 0 : secminstr
 			const completeDateMinStr = dateminstr + ' ' + pad(hourminstr) + ':' + pad(minminstr) + ':' + pad(secminstr)
-			momMin = moment(completeDateMinStr)
-			timestampMin = momMin.unix()
+			minDate = parseDateTimeString(completeDateMinStr)
+			timestampMin = dateToUnix(minDate)
 		} else {
 			// if no date is set but hour:min:sec is set, make it today
 			hourminstr = parseInt(tab.find('input#hourmin').val())
 			minminstr = parseInt(tab.find('input#minutemin').val())
 			secminstr = parseInt(tab.find('input#secondmin').val())
 			if (!isNaN(hourminstr) && !isNaN(minminstr) && !isNaN(secminstr)) {
-				momMin = moment()
-				momMin.hour(hourminstr)
-				momMin.minute(minminstr)
-				momMin.second(secminstr)
-				timestampMin = momMin.unix()
+				minDate = new Date()
+				minDate.setHours(hourminstr, minminstr, secminstr, 0)
+				timestampMin = dateToUnix(minDate)
 			}
 		}
 
@@ -2426,37 +2429,34 @@ if (typeof L.Control.Elevation === 'function') {
 			secmaxstr = isNaN(secmaxstr) ? 59 : secmaxstr
 			const completeDateMaxStr = datemaxstr + ' ' + pad(hourmaxstr) + ':' + pad(minmaxstr) + ':' + pad(secmaxstr)
 			console.debug('compl date max ' + completeDateMaxStr)
-			momMax = moment(completeDateMaxStr)
-			timestampMax = momMax.unix()
+			maxDate = parseDateTimeString(completeDateMaxStr)
+			timestampMax = dateToUnix(maxDate)
 		} else {
 			// if no date is set but hour:min:sec is set, make it today
 			hourmaxstr = parseInt(tab.find('input#hourmax').val())
 			minmaxstr = parseInt(tab.find('input#minutemax').val())
 			secmaxstr = parseInt(tab.find('input#secondmax').val())
 			if (!isNaN(hourmaxstr) && !isNaN(minmaxstr) && !isNaN(secmaxstr)) {
-				momMax = moment()
-				momMax.hour(hourmaxstr)
-				momMax.minute(minmaxstr)
-				momMax.second(secmaxstr)
-				timestampMax = momMax.unix()
+				maxDate = new Date()
+				maxDate.setHours(hourmaxstr, minmaxstr, secmaxstr, 0)
+				timestampMax = dateToUnix(maxDate)
 			}
 		}
 
 		const lastdays = parseInt(tab.find('input#lastdays').val())
 		const lasthours = parseInt(tab.find('input#lasthours').val())
 		const lastmins = parseInt(tab.find('input#lastmins').val())
-		const momlast = moment()
+		let timestampLast = nowUnix()
 		if (!isNaN(lastdays)) {
-			momlast.subtract(lastdays, 'days')
+			timestampLast -= lastdays * 86400
 		}
 		if (!isNaN(lasthours)) {
-			momlast.subtract(lasthours, 'hours')
+			timestampLast -= lasthours * 3600
 		}
 		if (!isNaN(lastmins)) {
-			momlast.subtract(lastmins, 'minutes')
+			timestampLast -= lastmins * 60
 		}
 		if (!isNaN(lastdays) || !isNaN(lasthours) || !isNaN(lastmins)) {
-			const timestampLast = momlast.unix()
 			// if there is no time min or if timelast is more recent than timemin
 			if (!timestampMin || timestampLast > timestampMin) {
 				timestampMin = timestampLast
@@ -3604,7 +3604,7 @@ if (typeof L.Control.Elevation === 'function') {
 		phonetrack.map.closePopup()
 	}
 
-	function addPointDB(plat = '', plon = '', palt = null, pacc = null, psat = null, pbat = null, pmoment = '', pspeed = null, pbearing = null) {
+	function addPointDB(plat = '', plon = '', palt = null, pacc = null, psat = null, pbat = null, ptimestamp = '', pspeed = null, pbearing = null) {
 		const token = $('#addPointSession option:selected').attr('token')
 		const devicename = $('#addPointDevice').val()
 		const lat = plat
@@ -3613,10 +3613,9 @@ if (typeof L.Control.Elevation === 'function') {
 		const acc = pacc
 		const sat = psat
 		const bat = pbat
-		const mom = pmoment
 		const speed = pspeed
 		const bearing = pbearing
-		const timestamp = mom.unix()
+		const timestamp = ptimestamp
 		const req = {
 			token,
 			devicename,
@@ -3760,11 +3759,11 @@ if (typeof L.Control.Elevation === 'function') {
 		let minval = ''
 		let secval = ''
 		if (entry.timestamp) {
-			const mom = moment.unix(parseInt(entry.timestamp))
-			dateval = mom.format('YYYY-MM-DD')
-			hourval = mom.format('HH')
-			minval = mom.format('mm')
-			secval = mom.format('ss')
+			const date = parseDate(parseInt(entry.timestamp))
+			dateval = formatDateIso(date)
+			hourval = String(date.getHours()).padStart(2, '0')
+			minval = String(date.getMinutes()).padStart(2, '0')
+			secval = String(date.getSeconds()).padStart(2, '0')
 		}
 		const altitudeValue = (entry.altitude !== null && !isNaN(entry.altitude)) ? entry.altitude.toFixed(2) : ''
 		const accuracyValue = (entry.accuracy !== null && !isNaN(entry.accuracy)) ? entry.accuracy.toFixed(2) : ''
@@ -3825,7 +3824,6 @@ if (typeof L.Control.Elevation === 'function') {
 	}
 
 	function getPointTooltipContent(entry, sn, s) {
-		let mom
 		const name = getDeviceName(s, entry.deviceid)
 		const alias = getDeviceAlias(s, entry.deviceid)
 		let nameLabelTxt
@@ -3836,9 +3834,8 @@ if (typeof L.Control.Elevation === 'function') {
 		}
 		let pointtooltip = sn + ' | ' + nameLabelTxt
 		if (entry.timestamp) {
-			mom = moment.unix(parseInt(entry.timestamp))
 			pointtooltip = pointtooltip + '<br/>'
-				+ mom.format('YYYY-MM-DD HH:mm:ss (Z)')
+				+ formatDateTime(parseInt(entry.timestamp), true, true)
 		}
 		if ($('#tooltipshowdistance').is(':checked')) {
 			let i, j
@@ -4317,7 +4314,7 @@ if (typeof L.Control.Elevation === 'function') {
 			const missingZeros = len - (pid + '').length
 			pid = pid + Array(missingZeros + 1).join('0')
 			const ts = phonetrack.sessionPointsEntriesById[e.target.s][e.target.d][pid].timestamp
-			$('#hover-timestamp').text(moment.unix(ts).format('YYYY-MM-DD HH:mm:ss Z'))
+			$('#hover-timestamp').text(formatDateTime(ts, true, false))
 		})
 		el.on('elechart_leave', function() {
 			$('#hover-timestamp').text('')
@@ -4800,7 +4797,7 @@ if (typeof L.Control.Elevation === 'function') {
 		let k
 		for (k in fjson) {
 			if (k === 'tsmin' || k === 'tsmax') {
-				res = res + k + ' : ' + moment.unix(fjson[k]).format('YYYY-MM-DD HH:mm:ss (Z)') + '\n'
+				res = res + k + ' : ' + formatDateTime(fjson[k], true, true) + '\n'
 			} else {
 				res = res + k + ' : ' + fjson[k] + '\n'
 			}
@@ -4943,9 +4940,9 @@ if (typeof L.Control.Elevation === 'function') {
 
 						// duration
 						if (ll.length > 1) {
-							t1 = moment.unix(phonetrack.sessionPointsEntriesById[s][d][ll[0][2]].timestamp)
-							t2 = moment.unix(phonetrack.sessionPointsEntriesById[s][d][ll[ll.length - 1][2]].timestamp)
-							nbsec = nbsec + t2.diff(t1, 'seconds')
+							t1 = phonetrack.sessionPointsEntriesById[s][d][ll[0][2]].timestamp
+							t2 = phonetrack.sessionPointsEntriesById[s][d][ll[ll.length - 1][2]].timestamp
+							nbsec = nbsec + t2 - t1
 						}
 					}
 
@@ -6118,8 +6115,7 @@ if (typeof L.Control.Elevation === 'function') {
 			const minstr = parseInt(tab.find('input[role=minute]').val())
 			const secstr = parseInt(tab.find('input[role=second]').val())
 			const completeDateStr = datestr + ' ' + pad(hourstr) + ':' + pad(minstr) + ':' + pad(secstr)
-			const mom = moment(completeDateStr)
-			const timestamp = mom.unix()
+			const timestamp = toUnix(completeDateStr)
 			editPointDB(token, deviceid, pointid, lat, lon, alt, acc, sat, bat, timestamp, useragent, speed, bearing)
 		})
 
@@ -6359,8 +6355,7 @@ if (typeof L.Control.Elevation === 'function') {
 		})
 
 		$('button#datemintoday').click(function() {
-			const mom = moment()
-			$('input#datemin').val(mom.format('YYYY-MM-DD'))
+			$('input#datemin').val(formatDateIso(new Date()))
 			changeApplyFilter()
 			if (!pageIsPublic()) {
 				saveOptions('datemin', $('#applyfilters').is(':checked'))
@@ -6368,8 +6363,7 @@ if (typeof L.Control.Elevation === 'function') {
 		})
 
 		$('button#datemaxtoday').click(function() {
-			const mom = moment()
-			$('input#datemax').val(mom.format('YYYY-MM-DD'))
+			$('input#datemax').val(formatDateIso(new Date()))
 			changeApplyFilter()
 			if (!pageIsPublic()) {
 				saveOptions('datemax', $('#applyfilters').is(':checked'))
@@ -6378,9 +6372,7 @@ if (typeof L.Control.Elevation === 'function') {
 
 		$('button#dateminplus').click(function() {
 			if ($('input#datemin').val()) {
-				const mom = moment($('input#datemin').val())
-				mom.add(1, 'days')
-				$('input#datemin').val(mom.format('YYYY-MM-DD'))
+				$('input#datemin').val(shiftIsoDate($('input#datemin').val(), 1))
 				changeApplyFilter()
 			}
 			if (!pageIsPublic()) {
@@ -6390,9 +6382,7 @@ if (typeof L.Control.Elevation === 'function') {
 
 		$('button#dateminminus').click(function() {
 			if ($('input#datemin').val()) {
-				const mom = moment($('input#datemin').val())
-				mom.subtract(1, 'days')
-				$('input#datemin').val(mom.format('YYYY-MM-DD'))
+				$('input#datemin').val(shiftIsoDate($('input#datemin').val(), -1))
 				changeApplyFilter()
 			}
 			if (!pageIsPublic()) {
@@ -6402,9 +6392,7 @@ if (typeof L.Control.Elevation === 'function') {
 
 		$('button#datemaxplus').click(function() {
 			if ($('input#datemax').val()) {
-				const mom = moment($('input#datemax').val())
-				mom.add(1, 'days')
-				$('input#datemax').val(mom.format('YYYY-MM-DD'))
+				$('input#datemax').val(shiftIsoDate($('input#datemax').val(), 1))
 				changeApplyFilter()
 			}
 			if (!pageIsPublic()) {
@@ -6414,9 +6402,7 @@ if (typeof L.Control.Elevation === 'function') {
 
 		$('button#datemaxminus').click(function() {
 			if ($('input#datemax').val()) {
-				const mom = moment($('input#datemax').val())
-				mom.subtract(1, 'days')
-				$('input#datemax').val(mom.format('YYYY-MM-DD'))
+				$('input#datemax').val(shiftIsoDate($('input#datemax').val(), -1))
 				changeApplyFilter()
 			}
 			if (!pageIsPublic()) {
@@ -6425,17 +6411,12 @@ if (typeof L.Control.Elevation === 'function') {
 		})
 
 		$('button#dateminmaxplus').click(function() {
-			let mom
 			if ($('input#datemin').val()) {
-				mom = moment($('input#datemin').val())
-				mom.add(1, 'days')
-				$('input#datemin').val(mom.format('YYYY-MM-DD'))
+				$('input#datemin').val(shiftIsoDate($('input#datemin').val(), 1))
 			}
 
 			if ($('input#datemax').val()) {
-				mom = moment($('input#datemax').val())
-				mom.add(1, 'days')
-				$('input#datemax').val(mom.format('YYYY-MM-DD'))
+				$('input#datemax').val(shiftIsoDate($('input#datemax').val(), 1))
 			}
 
 			if ($('input#datemax').val() || $('input#datemin').val()) {
@@ -6447,17 +6428,12 @@ if (typeof L.Control.Elevation === 'function') {
 		})
 
 		$('button#dateminmaxminus').click(function() {
-			let mom
 			if ($('input#datemin').val()) {
-				mom = moment($('input#datemin').val())
-				mom.subtract(1, 'days')
-				$('input#datemin').val(mom.format('YYYY-MM-DD'))
+				$('input#datemin').val(shiftIsoDate($('input#datemin').val(), -1))
 			}
 
 			if ($('input#datemax').val()) {
-				mom = moment($('input#datemax').val())
-				mom.subtract(1, 'days')
-				$('input#datemax').val(mom.format('YYYY-MM-DD'))
+				$('input#datemax').val(shiftIsoDate($('input#datemax').val(), -1))
 			}
 
 			if ($('input#datemax').val() || $('input#datemin').val()) {

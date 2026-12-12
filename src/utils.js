@@ -5,7 +5,7 @@
 
 import { DEVICE_SORT_ORDER } from './constants.js'
 
-import moment from '@nextcloud/moment'
+import { formatDateTime } from './utils/dateFormat.js'
 
 import Battery50Icon from 'vue-material-design-icons/Battery50.vue'
 import CircleDoubleIcon from 'vue-material-design-icons/CircleDouble.vue'
@@ -600,11 +600,10 @@ export function getFiltersFromSettings(settings, nowTs) {
 	const lasthours = parseInt(settings.lasthours)
 	const lastmins = parseInt(settings.lastmins)
 	if (!isNaN(lastdays) || !isNaN(lasthours) || !isNaN(lastmins)) {
-		const rollingTsmin = moment.unix(nowTs)
-			.subtract(isNaN(lastdays) ? 0 : lastdays, 'days')
-			.subtract(isNaN(lasthours) ? 0 : lasthours, 'hours')
-			.subtract(isNaN(lastmins) ? 0 : lastmins, 'minutes')
-			.unix()
+		const rollingTsmin = nowTs
+			- (isNaN(lastdays) ? 0 : lastdays) * 86400
+			- (isNaN(lasthours) ? 0 : lasthours) * 3600
+			- (isNaN(lastmins) ? 0 : lastmins) * 60
 		if (!filters.timestampmin || rollingTsmin > parseInt(filters.timestampmin)) {
 			filters.timestampmin = rollingTsmin
 		}
@@ -757,7 +756,7 @@ export function getGhostPointFeatures(points, cutDistance = null, cutTime = null
 
 export function getPointDataHtml(point, distanceUnit = 'metric') {
 	return (point.timestamp !== null
-		? ('<strong>' + t('phonetrack', 'Date') + '</strong>: ' + moment.unix(point.timestamp).format('YYYY-MM-DD HH:mm:ss (Z)') + '<br>')
+		? ('<strong>' + t('phonetrack', 'Date') + '</strong>: ' + formatDateTime(point.timestamp, true, true) + '<br>')
 		: '')
 	+ (point.altitude !== null
 		? ('<strong>' + t('phonetrack', 'Altitude') + '</strong>: ' + metersToElevation(point.altitude, distanceUnit) + '<br>')
@@ -785,11 +784,11 @@ export function getFormattedFilters(filters, distanceUnit = 'metric') {
 	}
 	let ff = ''
 	if (filters.timestampmin) {
-		const value = moment.unix(filters.timestampmin).format('YYYY-MM-DD HH:mm:ss (Z)')
+		const value = formatDateTime(filters.timestampmin, true, true)
 		ff = ff + t('phonetrack', 'Min date: {value}', { value }) + '\n'
 	}
 	if (filters.timestampmax) {
-		const value = moment.unix(filters.timestampmax).format('YYYY-MM-DD HH:mm:ss (Z)')
+		const value = formatDateTime(filters.timestampmax, true, true)
 		ff = ff + t('phonetrack', 'Max date: {value}', { value }) + '\n'
 	}
 	if (filters.lastdays) {

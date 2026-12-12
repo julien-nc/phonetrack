@@ -63,12 +63,10 @@ import BatteryMinusVariantIcon from 'vue-material-design-icons/BatteryMinusVaria
 import TableLargeIcon from 'vue-material-design-icons/TableLarge.vue'
 import DatabaseOffOutlineIcon from 'vue-material-design-icons/DatabaseOffOutline.vue'
 
-import { LngLat } from 'maplibre-gl'
-import moment from '@nextcloud/moment'
-
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 
 import {
+	distanceBetweenPoints,
 	formatDuration,
 	getFilteredPoints,
 	isCutBetweenTwoPoints,
@@ -76,6 +74,8 @@ import {
 	metersToElevation,
 	mpsToSpeed,
 } from '../utils.js'
+
+import { formatDateTime } from '../utils/dateFormat.js'
 
 export default {
 	name: 'DeviceStatsSidebarTab',
@@ -168,8 +168,7 @@ export default {
 				}
 				if (i > 0
 					&& !isCutBetweenTwoPoints(points[i - 1], point, cutDistance, cutTime)) {
-					totalDistance += (new LngLat(points[i - 1].lon, points[i - 1].lat))
-						.distanceTo(new LngLat(point.lon, point.lat))
+					totalDistance += distanceBetweenPoints(points[i - 1], point)
 				}
 			}
 
@@ -211,14 +210,14 @@ export default {
 					label: t('phonetrack', 'Begin'),
 					value: d.timestampBegin === null
 						? t('phonetrack', 'No date')
-						: moment.unix(d.timestampBegin).format('YYYY-MM-DD HH:mm:ss (Z)'),
+						: formatDateTime(d.timestampBegin, true, true),
 				},
 				dateEnd: {
 					icon: CalendarWeekendIcon,
 					label: t('phonetrack', 'End'),
 					value: d.timestampEnd === null
 						? t('phonetrack', 'No date')
-						: moment.unix(d.timestampEnd).format('YYYY-MM-DD HH:mm:ss (Z)'),
+						: formatDateTime(d.timestampEnd, true, true),
 				},
 				duration: {
 					icon: ClockIcon,

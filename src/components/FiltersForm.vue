@@ -244,7 +244,8 @@ import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcButton from '@nextcloud/vue/components/NcButton'
 
 import { emit } from '@nextcloud/event-bus'
-import moment from '@nextcloud/moment'
+
+import { dateToUnix, nowUnix, parseDate } from '../utils/dateFormat.js'
 
 import { floatFields } from '../utils.js'
 
@@ -312,8 +313,8 @@ export default {
 				return isNaN(parsed) ? '' : parsed
 			}
 			return {
-				timestampmin: this.settings.timestampmin ? moment.unix(this.settings.timestampmin).toDate() : null,
-				timestampmax: this.settings.timestampmax ? moment.unix(this.settings.timestampmax).toDate() : null,
+				timestampmin: this.settings.timestampmin ? parseDate(this.settings.timestampmin) : null,
+				timestampmax: this.settings.timestampmax ? parseDate(this.settings.timestampmax) : null,
 				lastdays: this.settings.lastdays ?? '',
 				lasthours: this.settings.lasthours ?? '',
 				lastmins: this.settings.lastmins ?? '',
@@ -379,7 +380,7 @@ export default {
 		onUpdateDate(minMax) {
 			const key = 'timestamp' + minMax
 			const savedValue = this.filters[key]
-				? moment(this.filters[key]).unix()
+				? dateToUnix(this.filters[key])
 				: ''
 			emit('save-settings', { [key]: savedValue })
 			// emit('filter-changed')
@@ -387,10 +388,9 @@ export default {
 
 		onAddTimestamp(minMax, seconds) {
 			if (this.settings['timestamp' + minMax] === null || this.settings['timestamp' + minMax] === '') {
-				const now = moment().unix()
-				this.filters['timestamp' + minMax] = moment.unix(now + seconds).toDate()
+				this.filters['timestamp' + minMax] = new Date((nowUnix() + seconds) * 1000)
 			} else {
-				this.filters['timestamp' + minMax] = moment.unix(this.settings['timestamp' + minMax] + seconds).toDate()
+				this.filters['timestamp' + minMax] = parseDate(this.settings['timestamp' + minMax] + seconds)
 			}
 			this.onUpdateDate(minMax)
 		},

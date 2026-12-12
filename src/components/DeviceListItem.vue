@@ -188,7 +188,7 @@ import NcActionRadio from '@nextcloud/vue/components/NcActionRadio'
 import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
 
 import { emit } from '@nextcloud/event-bus'
-import moment from '@nextcloud/moment'
+import { formatTimeOfDay } from '../utils/dateFormat.js'
 
 import { COLOR_CRITERIAS } from '../constants.js'
 import DeviceItem from '../mixins/DeviceItem.js'
@@ -266,7 +266,7 @@ export default {
 				return t('phonetrack', 'No points yet')
 			}
 			const lastPoint = this.device.points[this.device.points.length - 1]
-			return moment.unix(lastPoint.timestamp).format('HH:mm:ss')
+			return formatTimeOfDay(lastPoint.timestamp)
 		},
 	},
 

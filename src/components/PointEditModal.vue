@@ -91,7 +91,8 @@ import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import { floatFields } from '../utils.js'
 
 import { emit } from '@nextcloud/event-bus'
-import moment from '@nextcloud/moment'
+
+import { dateToUnix, parseDate } from '../utils/dateFormat.js'
 
 export default {
 	name: 'PointEditModal',
@@ -124,7 +125,7 @@ export default {
 	data() {
 		return {
 			myPoint: this.getValuesFromPoint(),
-			myPointDate: moment.unix(this.point.timestamp).toDate(),
+			myPointDate: parseDate(this.point.timestamp),
 			floatFields,
 		}
 	},
@@ -172,7 +173,7 @@ export default {
 		},
 
 		onUpdateDate() {
-			this.myPoint.timestamp = moment(this.myPointDate).unix()
+			this.myPoint.timestamp = dateToUnix(this.myPointDate)
 			console.debug('onUpdateDate', this.myPointDate, this.myPoint.timestamp)
 		},
 

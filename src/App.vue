@@ -138,7 +138,6 @@ import axios from '@nextcloud/axios'
 import { showError, showSuccess, showUndo, showWarning, getDialogBuilder } from '@nextcloud/dialogs'
 import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
-import moment from '@nextcloud/moment'
 import debounce from 'debounce'
 
 import { COLOR_CRITERIAS } from './constants.js'
@@ -150,6 +149,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import PhonetrackNavigation from './components/PhonetrackNavigation.vue'
 
 import { getFiltersFromSettings, getDisplayedChartDatasets, getFilteredPoints, getNumericSetting } from './utils.js'
+import { nowUnix } from './utils/dateFormat.js'
 import { getCurrentUser } from '@nextcloud/auth'
 
 import { defineAsyncComponent } from 'vue'
@@ -221,7 +221,7 @@ export default {
 			lastRefetchTimeBounds: null,
 			// updated each time the points are refreshed so a rolling
 			// timestamp filter moves with the refresh time
-			nowTs: moment().unix(),
+			nowTs: nowUnix(),
 		}
 	},
 
@@ -958,7 +958,7 @@ export default {
 			this.addingPoint = false
 			this.addingPointToast?.hideToast()
 			const values = {
-				timestamp: moment().unix(),
+				timestamp: nowUnix(),
 				lat: lngLat.lat,
 				lon: lngLat.lng,
 				useragent: t('phonetrack', 'Manually added'),
@@ -1396,7 +1396,7 @@ export default {
 		}, 500),
 
 		refreshAllDevicePoints() {
-			this.nowTs = moment().unix()
+			this.nowTs = nowUnix()
 			this.loadingDevicePoints = true
 			const loadingPromises = this.enabledDevices.map(device => this.loadDevice(device.session_id, device.id))
 			return Promise.all(loadingPromises)

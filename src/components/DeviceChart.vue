@@ -36,7 +36,7 @@ import {
 	mpsToSpeed,
 } from '../utils.js'
 
-import moment from '@nextcloud/moment'
+import { formatDateTime } from '../utils/dateFormat.js'
 import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -362,7 +362,7 @@ export default {
 								if (that.xAxis === 'time' && firstValidTimestamp && that.dataLabels.timestamps[index]) {
 									return formatDuration(that.dataLabels.timestamps[index] - firstValidTimestamp)
 								} else if (that.xAxis === 'date' && that.dataLabels.timestamps[index]) {
-									return moment.unix(that.dataLabels.timestamps[index]).format('YYYY-MM-DD HH:mm:ss')
+									return formatDateTime(that.dataLabels.timestamps[index])
 								} else if (that.xAxis === 'distance') {
 									return metersToDistance(that.dataLabels.traveledDistance[index], that.settings.distance_unit)
 								}
@@ -390,7 +390,7 @@ export default {
 								const index = context[0]?.dataIndex
 								const labels = []
 								if (that.dataLabels.timestamps[index]) {
-									labels.push(moment.unix(that.dataLabels.timestamps[index]).format('YYYY-MM-DD HH:mm:ss (Z)'))
+									labels.push(formatDateTime(that.dataLabels.timestamps[index], true, true))
 									labels.push(t('phonetrack', 'Elapsed time') + ': ' + formatDuration(that.dataLabels.timestamps[index] - firstValidTimestamp))
 								}
 								labels.push(t('phonetrack', 'Traveled distance') + ': ' + metersToDistance(that.dataLabels.traveledDistance[index], that.settings.distance_unit))
