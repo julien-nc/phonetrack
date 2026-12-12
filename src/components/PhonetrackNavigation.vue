@@ -108,10 +108,10 @@ import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcAppNavigationSearch from '@nextcloud/vue/components/NcAppNavigationSearch'
 import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
 
+import { defineAsyncComponent } from 'vue'
+
 import NavigationSessionItem from './NavigationSessionItem.vue'
-import NewSessionModal from './NewSessionModal.vue'
 import NavigationCountdownItem from './NavigationCountdownItem.vue'
-import FiltersModal from './FiltersModal.vue'
 
 import { getFilePickerBuilder } from '@nextcloud/dialogs'
 import { emit } from '@nextcloud/event-bus'
@@ -123,10 +123,10 @@ export default {
 	name: 'PhonetrackNavigation',
 
 	components: {
-		FiltersModal,
+		FiltersModal: defineAsyncComponent(() => import('./FiltersModal.vue')),
 		NavigationCountdownItem,
 		NavigationSessionItem,
-		NewSessionModal,
+		NewSessionModal: defineAsyncComponent(() => import('./NewSessionModal.vue')),
 		NcAppNavigationItem,
 		NcAppNavigation,
 		NcActionButton,

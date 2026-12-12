@@ -1,11 +1,11 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2017 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+
 import { DEVICE_SORT_ORDER } from './constants.js'
 
 import moment from '@nextcloud/moment'
-import { LngLat } from 'maplibre-gl'
 
 import Battery50Icon from 'vue-material-design-icons/Battery50.vue'
 import CircleDoubleIcon from 'vue-material-design-icons/CircleDouble.vue'
@@ -653,12 +653,32 @@ export function getFilteredPoints(points, filters) {
 	return filteredPoints
 }
 
+/**
+ * Great-circle distance between two points in meters, matching the result of
+ * maplibre-gl LngLat.distanceTo() (haversine with earth radius 6371008.8).
+ * Keeping it local avoids importing maplibre-gl into modules that are eagerly
+ * loaded on every page.
+ *
+ * @param {object} point1 {lon, lat}
+ * @param {object} point2 {lon, lat}
+ * @return {number} the distance in meters
+ */
+export function distanceBetweenPoints(point1, point2) {
+	const rad = Math.PI / 180
+	const lat1 = point1.lat * rad
+	const lat2 = point2.lat * rad
+	const a = Math.sin(lat1) * Math.sin(lat2)
+		+ Math.cos(lat1) * Math.cos(lat2) * Math.cos((point2.lon - point1.lon) * rad)
+	const earthRadius = 6371008.8
+	return earthRadius * Math.acos(Math.min(a, 1))
+}
+
 export function isCutBetweenTwoPoints(point1, point2, cutDistance, cutTime) {
 	if (cutTime !== null && point2.timestamp - point1.timestamp >= cutTime) {
 		return true
 	}
 	if (cutDistance !== null
-		&& (new LngLat(point1.lon, point1.lat)).distanceTo(new LngLat(point2.lon, point2.lat)) >= cutDistance) {
+		&& distanceBetweenPoints(point1, point2) >= cutDistance) {
 		return true
 	}
 	return false
@@ -693,12 +713,12 @@ export function getTraveledDistances(points, cutDistance, cutTime) {
 	if (!points?.length) {
 		return distances
 	}
-	let previousLngLat = new LngLat(points[0].lon, points[0].lat)
+	let previousLngLat = points[0]
 	for (let i = 1; i < points.length; i++) {
-		const lngLat = new LngLat(points[i].lon, points[i].lat)
+		const lngLat = points[i]
 		distances.push(isCutBetweenTwoPoints(points[i - 1], points[i], cutDistance, cutTime)
 			? 0
-			: distances[distances.length - 1] + previousLngLat.distanceTo(lngLat))
+			: distances[distances.length - 1] + distanceBetweenPoints(previousLngLat, lngLat))
 		previousLngLat = lngLat
 	}
 	return distances

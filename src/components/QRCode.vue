@@ -7,7 +7,15 @@
 </template>
 
 <script>
-import kjua from 'kjua-svg'
+// kjua-svg is only needed when a QR code is actually displayed, keep it out
+// of the eagerly loaded chunks and cache the module promise for later renders
+let kjuaPromise = null
+function loadKjua() {
+	if (kjuaPromise === null) {
+		kjuaPromise = import('kjua-svg').then((module) => module.default)
+	}
+	return kjuaPromise
+}
 
 export default {
 	name: 'QRCode',
@@ -79,15 +87,16 @@ export default {
 	},
 
 	methods: {
-		genQRCode() {
+		async genQRCode() {
+			const kjua = await loadKjua()
 			if (this.imageUrl) {
-				this.genQRCodeWithImage()
+				this.genQRCodeWithImage(kjua)
 			} else {
-				this.genPlainQRCode()
+				this.genPlainQRCode(kjua)
 			}
 		},
 
-		genPlainQRCode() {
+		genPlainQRCode(kjua) {
 			const qr = kjua({
 				text: this.link,
 				crisp: false,
@@ -109,7 +118,7 @@ export default {
 			this.$refs.qrcodediv.appendChild(qr)
 		},
 
-		genQRCodeWithImage() {
+		genQRCodeWithImage(kjua) {
 			const img = new Image()
 			// wait for the image to be loaded to generate the QRcode
 			img.onload = () => {

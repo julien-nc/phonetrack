@@ -41,16 +41,20 @@ import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 
-import { Tooltip } from 'chart.js'
-Tooltip.positioners.top = function(elements, eventPosition) {
-	// 'this' is a reference to the tooltip
-	// const tooltip = this
-	return {
-		x: eventPosition.x,
-		y: 0,
-		// possible to include xAlign and yAlign to override tooltip options
+// register the custom 'top' tooltip positioner once chart.js is loaded,
+// it must not pull chart.js into the statically imported module graph
+const chartJsImport = import('chart.js')
+chartJsImport.then(({ Tooltip }) => {
+	Tooltip.positioners.top = function(elements, eventPosition) {
+		// 'this' is a reference to the tooltip
+		// const tooltip = this
+		return {
+			x: eventPosition.x,
+			y: 0,
+			// possible to include xAlign and yAlign to override tooltip options
+		}
 	}
-}
+})
 
 const SPEED_COLOR = '#ffa500'
 const ELEVATION_COLOR = '#00ffff'

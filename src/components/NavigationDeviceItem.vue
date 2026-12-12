@@ -169,7 +169,8 @@ import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
 import NcActionRadio from '@nextcloud/vue/components/NcActionRadio'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
-import NcColorPicker from '@nextcloud/vue/components/NcColorPicker'
+
+import { defineAsyncComponent } from 'vue'
 
 import ColoredDot from './ColoredDot.vue'
 import DeviceItem from '../mixins/DeviceItem.js'
@@ -185,7 +186,7 @@ export default {
 		NcActionButton,
 		NcActionRadio,
 		NcActionCheckbox,
-		NcColorPicker,
+		NcColorPicker: defineAsyncComponent(() => import('@nextcloud/vue/components/NcColorPicker')),
 		PaletteIcon,
 		TrashCanOutlineIcon,
 		InformationOutlineIcon,
