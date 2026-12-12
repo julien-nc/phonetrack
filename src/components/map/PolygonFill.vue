@@ -3,6 +3,8 @@
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <script>
+import { setPaintPropertyAndRepaint } from '../../mapUtils.js'
+
 export default {
 	name: 'PolygonFill',
 
@@ -71,19 +73,19 @@ export default {
 	watch: {
 		fillColor(newVal) {
 			if (this.map.getLayer(this.layerId)) {
-				this.map.setPaintProperty(this.layerId, 'fill-color', newVal)
+				setPaintPropertyAndRepaint(this.map, this.layerId, 'fill-color', newVal)
 			}
 		},
 
 		fillOpacity(newVal) {
 			if (this.map.getLayer(this.layerId)) {
-				this.map.setPaintProperty(this.layerId, 'fill-opacity', newVal)
+				setPaintPropertyAndRepaint(this.map, this.layerId, 'fill-opacity', newVal)
 			}
 		},
 
 		fillOutlineColor(newVal) {
 			if (this.map.getLayer(this.layerId)) {
-				this.map.setPaintProperty(this.layerId, 'fill-outline-color', newVal)
+				setPaintPropertyAndRepaint(this.map, this.layerId, 'fill-outline-color', newVal)
 			}
 		},
 

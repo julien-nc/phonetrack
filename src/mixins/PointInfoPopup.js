@@ -19,6 +19,8 @@ import {
 } from '@nextcloud/dialogs'
 import circle from '@turf/circle'
 
+import { setPaintPropertyAndRepaint } from '../mapUtils.js'
+
 export default {
 	data() {
 		return {
@@ -185,7 +187,7 @@ export default {
 		// ghost points hover target: update the invisible circle radius when the line width changes
 		setGhostRadius() {
 			if (this.map.getLayer(this.ghostPointsLayerId)) {
-				this.map.setPaintProperty(this.ghostPointsLayerId, 'circle-radius', this.getGhostRadius())
+				setPaintPropertyAndRepaint(this.map, this.ghostPointsLayerId, 'circle-radius', this.getGhostRadius())
 			}
 		},
 

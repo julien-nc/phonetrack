@@ -9,6 +9,7 @@ import BringTrackToTop from '../../mixins/BringTrackToTop.js'
 import LineDirectionArrows from '../../mixins/LineDirectionArrows.js'
 
 import { COLOR_CRITERIAS, getColorGradientColors } from '../../constants.js'
+import { setPaintPropertyAndRepaint } from '../../mapUtils.js'
 import { getCutPointSegments, getFilteredPoints, getGhostPointFeatures, isCutBetweenTwoPoints } from '../../utils.js'
 
 const gradientColors = getColorGradientColors(240, 0)
@@ -274,11 +275,11 @@ export default {
 
 		setNormalLineWidth() {
 			if (this.map.getLayer(this.borderLayerId)) {
-				this.map.setPaintProperty(this.borderLayerId, 'line-width', this.lineWidth * 1.6)
+				setPaintPropertyAndRepaint(this.map, this.borderLayerId, 'line-width', this.lineWidth * 1.6)
 			}
 			this.currentTransitions.forEach(key => {
 				if (this.map.getLayer(this.transitionLayerId(key))) {
-					this.map.setPaintProperty(this.transitionLayerId(key), 'line-width', this.lineWidth)
+					setPaintPropertyAndRepaint(this.map, this.transitionLayerId(key), 'line-width', this.lineWidth)
 				}
 			})
 			this.setGhostRadius()
@@ -286,11 +287,11 @@ export default {
 
 		setNormalOpacity() {
 			if (this.map.getLayer(this.borderLayerId)) {
-				this.map.setPaintProperty(this.borderLayerId, 'line-opacity', this.opacity)
+				setPaintPropertyAndRepaint(this.map, this.borderLayerId, 'line-opacity', this.opacity)
 			}
 			this.currentTransitions.forEach(key => {
 				if (this.map.getLayer(this.transitionLayerId(key))) {
-					this.map.setPaintProperty(this.transitionLayerId(key), 'line-opacity', this.opacity)
+					setPaintPropertyAndRepaint(this.map, this.transitionLayerId(key), 'line-opacity', this.opacity)
 				}
 			})
 		},
