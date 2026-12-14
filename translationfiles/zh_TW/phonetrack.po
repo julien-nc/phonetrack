@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: phonetrack\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
 "POT-Creation-Date: 2026-12-05 01:03+0100\n"
-"PO-Revision-Date: 2026-12-05 00:05\n"
+"PO-Revision-Date: 2026-12-14 14:37\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Traditional\n"
 "Language: zh_TW\n"
@@ -444,7 +444,7 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2315
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/constants.js:33
 msgid "Elevation"
-msgstr ""
+msgstr "海拔高度"
 
 #. TRANSLATORS src/components/DeviceChartsSidebarTab.vue:62
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:1893
@@ -496,7 +496,7 @@ msgstr ""
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2069
 msgid "By date"
-msgstr ""
+msgstr "依據日期"
 
 #. TRANSLATORS src/components/DeviceChart.vue:17
 #. TRANSLATORS src/components/DeviceChartsSidebarTab.vue:85
@@ -541,7 +541,7 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2313
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/constants.js:29
 msgid "None"
-msgstr ""
+msgstr "無"
 
 #. TRANSLATORS src/components/DeviceChartsSidebarTab.vue:68
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2321
@@ -586,22 +586,22 @@ msgstr ""
 #. TRANSLATORS src/components/DeviceDetailsSidebarTab.vue:8
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2567
 msgid "Device details"
-msgstr ""
+msgstr "裝置詳細資訊"
 
 #. TRANSLATORS src/components/DeviceDetailsSidebarTab.vue:13
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2569
 msgid "Device Name"
-msgstr ""
+msgstr "裝置名稱"
 
 #. TRANSLATORS src/components/DeviceDetailsSidebarTab.vue:17
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2571
 msgid "Rename device"
-msgstr ""
+msgstr "重新命名裝置"
 
 #. TRANSLATORS src/components/DeviceDetailsSidebarTab.vue:28
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2573
 msgid "Device Alias"
-msgstr ""
+msgstr "裝置別名"
 
 #. TRANSLATORS src/components/DeviceDetailsSidebarTab.vue:32
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2575
@@ -628,7 +628,7 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2963
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:6118
 msgid "Export"
-msgstr ""
+msgstr "匯出"
 
 #. TRANSLATORS src/components/DeviceDetailsSidebarTab.vue:64
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2583
@@ -839,7 +839,7 @@ msgstr "統計"
 #. TRANSLATORS src/components/DeviceSidebar.vue:54
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3197
 msgid "Charts"
-msgstr ""
+msgstr "圖表"
 
 #. TRANSLATORS src/components/DeviceSidebar.vue:69
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3199
@@ -857,29 +857,29 @@ msgstr ""
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3364
 msgid "Begin"
-msgstr ""
+msgstr "開始"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3366
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3373
 msgid "No date"
-msgstr ""
+msgstr "無指定日期"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3371
 msgid "End"
-msgstr ""
+msgstr "結束"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3378
 msgid "Total duration"
-msgstr ""
+msgstr "總時間長度"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3383
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:8690
 msgid "Total distance"
-msgstr ""
+msgstr "總距離"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3388
 msgid "Average speed"
-msgstr ""
+msgstr "平均速度"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3393
 #: /home/julien/html/dev/server/apps-extra/phonetrack/templates/maincontent.php:655
@@ -898,7 +898,7 @@ msgstr "最大爬升"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3410
 msgid "Average accuracy"
-msgstr ""
+msgstr "平均精確度"
 
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3415
 msgid "Worst accuracy"
@@ -915,20 +915,20 @@ msgstr ""
 #. TRANSLATORS src/components/DeviceStatsSidebarTab.vue:9
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3437
 msgid "Device statistics"
-msgstr ""
+msgstr "裝置統計資料"
 
 #. TRANSLATORS src/components/DeviceStatsSidebarTab.vue:31
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3439
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3441
 msgid "No points to display"
-msgstr ""
+msgstr "沒有可顯示的"
 
 #. TRANSLATORS src/components/FiltersForm.vue:11
 #. TRANSLATORS src/components/PhonetrackNavigation.vue:79
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3702
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:4765
 msgid "Use filters"
-msgstr ""
+msgstr "啟用篩選器"
 
 #. TRANSLATORS src/components/FiltersForm.vue:16
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3704
@@ -939,17 +939,17 @@ msgstr "最近記錄 日:時:分"
 #. TRANSLATORS src/components/FiltersForm.vue:24
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3706
 msgid "Days"
-msgstr ""
+msgstr "天"
 
 #. TRANSLATORS src/components/FiltersForm.vue:32
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3708
 msgid "Hours"
-msgstr ""
+msgstr "時"
 
 #. TRANSLATORS src/components/FiltersForm.vue:40
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3710
 msgid "Minutes"
-msgstr ""
+msgstr "分"
 
 #. TRANSLATORS src/components/FiltersForm.vue:47
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3712
@@ -968,7 +968,7 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3724
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3732
 msgid "Now"
-msgstr ""
+msgstr "現在"
 
 #. TRANSLATORS src/components/FiltersForm.vue:77
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3718
@@ -1038,21 +1038,21 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:9649
 #: /home/julien/html/dev/server/apps-extra/phonetrack/src/constants.js:18
 msgid "Name"
-msgstr ""
+msgstr "名稱"
 
 #. TRANSLATORS src/components/GeoFence.vue:20
 #. TRANSLATORS src/components/ProximityAlerts.vue:49
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3972
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:5481
 msgid "Send a notification"
-msgstr ""
+msgstr "發送通知"
 
 #. TRANSLATORS src/components/GeoFence.vue:28
 #. TRANSLATORS src/components/ProximityAlerts.vue:57
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3974
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:5483
 msgid "Send an email"
-msgstr ""
+msgstr "發送電子郵件"
 
 #. TRANSLATORS src/components/GeoFence.vue:34
 #. TRANSLATORS src/components/ProximityAlerts.vue:63
@@ -1073,7 +1073,7 @@ msgstr ""
 #. TRANSLATORS src/components/GeoFence.vue:43
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3980
 msgid "Enter URL"
-msgstr ""
+msgstr "輸入網址"
 
 #. TRANSLATORS src/components/GeoFence.vue:47
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:3982
