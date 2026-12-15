@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: phonetrack\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
 "POT-Creation-Date: 2026-12-05 01:03+0100\n"
-"PO-Revision-Date: 2026-12-14 14:37\n"
+"PO-Revision-Date: 2026-12-15 14:58\n"
 "Last-Translator: \n"
 "Language-Team: Chinese Traditional\n"
 "Language: zh_TW\n"
@@ -765,7 +765,7 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2957
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:4218
 msgid "Cancel deletion"
-msgstr ""
+msgstr "取消刪除"
 
 #. TRANSLATORS src/components/DeviceListItem.vue:76
 #. TRANSLATORS src/components/DeviceSidebar.vue:26
@@ -776,7 +776,7 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:4220
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:4468
 msgid "Details"
-msgstr ""
+msgstr "詳細資訊"
 
 #. TRANSLATORS src/components/DeviceListItem.vue:84
 #. TRANSLATORS src/components/NavigationDeviceItem.vue:85
@@ -800,7 +800,7 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:2971
 #: /home/julien/html/dev/server/apps-extra/phonetrack/specialVueFakeDummyForL10nScript.js:4230
 msgid "Change color"
-msgstr ""
+msgstr "更改顏色"
 
 #. TRANSLATORS src/components/DeviceListItem.vue:128
 #. TRANSLATORS src/components/NavigationDeviceItem.vue:121
