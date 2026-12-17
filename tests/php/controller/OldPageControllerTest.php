@@ -38,6 +38,7 @@ use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
 use OCP\Notification\IManager;
+use OCP\Security\ISecureRandom;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -152,6 +153,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IRootFolder::class),
 			Server::get(IConfig::class),
 			Server::get(IAppConfig::class),
+			Server::get(ISecureRandom::class),
 			Server::get(LoggerInterface::class),
 		);
 
@@ -841,6 +843,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IRootFolder::class),
 			Server::get(IConfig::class),
 			Server::get(IAppConfig::class),
+			Server::get(ISecureRandom::class),
 			Server::get(LoggerInterface::class),
 		);
 		iterator_to_array($recordingSessionService->cronAutoExport());

@@ -102,6 +102,14 @@
 						{{ t('phonetrack', 'Apply current point filters to this link') }}
 					</NcActionButton>
 					<NcActionButton
+						:closeAfterClick="true"
+						@click="rotatePublicShareToken(access.id)">
+						<template #icon>
+							<LockResetIcon :size="20" />
+						</template>
+						{{ t('phonetrack', 'Regenerate the share token') }}
+					</NcActionButton>
+					<NcActionButton
 						@click="deletePublicShare(access.id)">
 						<template #icon>
 							<TrashCanOutlineIcon :size="20" />
@@ -139,6 +147,14 @@
 				<NcActions :forceMenu="true"
 					placement="bottom">
 					<NcActionButton
+						:closeAfterClick="true"
+						@click="rotateShareToken(share)">
+						<template #icon>
+							<LockResetIcon :size="20" />
+						</template>
+						{{ t('phonetrack', 'Regenerate the share token') }}
+					</NcActionButton>
+					<NcActionButton
 						@click="clickDeleteUgcShare(share)">
 						<template #icon>
 							<TrashCanOutlineIcon :size="20" />
@@ -174,6 +190,14 @@
 					<template #icon>
 						<ClipboardCheckOutlineIcon v-if="publicWatchLinkCopied" class="success" :size="20" />
 						<ContentCopyIcon v-else :size="20" />
+					</template>
+				</NcButton>
+				<NcButton v-if="isSessionOwnedByCurrentUser"
+					:title="t('phonetrack', 'Regenerate the public watch token')"
+					:disabled="!session.public"
+					@click="onRegeneratePublicViewToken">
+					<template #icon>
+						<LockResetIcon :size="20" />
 					</template>
 				</NcButton>
 			</div>
@@ -235,6 +259,7 @@ import TextBoxIcon from 'vue-material-design-icons/TextBox.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import CellphoneIcon from 'vue-material-design-icons/Cellphone.vue'
 import FilterIcon from 'vue-material-design-icons/Filter.vue'
+import LockResetIcon from 'vue-material-design-icons/LockReset.vue'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
@@ -272,6 +297,7 @@ export default {
 		PlusIcon,
 		CellphoneIcon,
 		FilterIcon,
+		LockResetIcon,
 		TrashCanOutlineIcon,
 		NcActionButton,
 		NcActionSeparator,
@@ -359,6 +385,18 @@ export default {
 				showError(t('phonetrack', 'Failed to delete the share'))
 				console.error(error)
 			})
+		},
+
+		onRegeneratePublicViewToken() {
+			emit('rotate-public-view-token', { sessionId: this.session.id })
+		},
+
+		rotatePublicShareToken(publicShareId) {
+			emit('rotate-public-share-token', { sessionId: this.session.id, publicShareId })
+		},
+
+		rotateShareToken(share) {
+			emit('rotate-share-token', { sessionId: this.session.id, shareId: share.id })
 		},
 
 		generatePublicLink(access) {

@@ -26,6 +26,13 @@
 					<ContentCopyIcon v-else :size="20" />
 				</template>
 			</NcButton>
+			<NcButton v-if="isSessionOwnedByCurrentUser"
+				:title="t('phonetrack', 'Regenerate the session token')"
+				@click="onRegenerateToken">
+				<template #icon>
+					<LockResetIcon :size="20" />
+				</template>
+			</NcButton>
 		</div>
 		<div v-for="(link, k) in links"
 			:key="k"
@@ -105,6 +112,7 @@ import QrcodeIcon from 'vue-material-design-icons/Qrcode.vue'
 import ContentCopyIcon from 'vue-material-design-icons/ContentCopy.vue'
 import LinkVariantIcon from 'vue-material-design-icons/LinkVariant.vue'
 import KeyOutlineIcon from 'vue-material-design-icons/KeyOutline.vue'
+import LockResetIcon from 'vue-material-design-icons/LockReset.vue'
 
 import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -115,6 +123,8 @@ import QRCode from './QRCode.vue'
 
 import { generateUrl, imagePath } from '@nextcloud/router'
 import { showError } from '@nextcloud/dialogs'
+import { emit } from '@nextcloud/event-bus'
+import { getCurrentUser } from '@nextcloud/auth'
 import { getComplementaryColor, hexToDarkerHex } from '../utils.js'
 
 const HOST = window.location.protocol + '//' + window.location.host
@@ -128,6 +138,7 @@ export default {
 		ClipboardCheckOutlineIcon,
 		LinkVariantIcon,
 		KeyOutlineIcon,
+		LockResetIcon,
 		NcButton,
 		NcModal,
 		NcTextField,
@@ -156,11 +167,30 @@ export default {
 				+ hexToDarkerHex(getComplementaryColor(OCA.Phonetrack.themeColorDark)).replace('#', '')),
 
 			showQrcodeForLink: null,
-			links: {
+			links: this.makeLinks(),
+		}
+	},
+
+	computed: {
+		isSessionOwnedByCurrentUser() {
+			return this.session.user === getCurrentUser()?.uid
+		},
+	},
+
+	watch: {
+		'session.token': function() {
+			this.links = this.makeLinks()
+		},
+	},
+
+	methods: {
+		makeLinks() {
+			const token = this.session.token
+			return {
 				public: {
 					name: t('phonetrack', 'Public browser logging'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/publicWebLog/${this.session.token}/yourname?lineToggle=0&refresh=15&arrow=0&gradient=0&autozoom=1&tooltip=0&linewidth=4&pointradius=8&nbpoints=1000`,
+						+ `/publicWebLog/${token}/yourname?lineToggle=0&refresh=15&arrow=0&gradient=0&autozoom=1&tooltip=0&linewidth=4&pointradius=8&nbpoints=1000`,
 
 					text: t('phonetrack', 'Visit this link with a web browser and check "Log my position in this session".'),
 				},
@@ -168,7 +198,7 @@ export default {
 				osmand: {
 					name: t('phonetrack', 'OsmAnd'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/log/osmand/${this.session.token}/yourname?lat={0}&lon={1}&alt={4}&acc={3}&timestamp={2}&speed={5}&bearing={6}`,
+						+ `/log/osmand/${token}/yourname?lat={0}&lon={1}&alt={4}&acc={3}&timestamp={2}&speed={5}&bearing={6}`,
 
 					imageUrl: imagePath('phonetrack', 'ext_logos/osmand.png'),
 					text: t('phonetrack', 'In OsmAnd, go to \'Plugins\' in the main menu, then activate \'Trip recording\' plugin and go to its settings.')
@@ -178,7 +208,7 @@ export default {
 				gpslogger: {
 					name: t('phonetrack', 'GpsLogger GET and POST'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/log/gpslogger/${this.session.token}/yourname?lat=%LAT&lon=%LON&sat=%SAT&alt=%ALT&acc=%ACC&speed=%SPD&bearing=%DIR&timestamp=%TIMESTAMP&bat=%BATT`,
+						+ `/log/gpslogger/${token}/yourname?lat=%LAT&lon=%LON&sat=%SAT&alt=%ALT&acc=%ACC&speed=%SPD&bearing=%DIR&timestamp=%TIMESTAMP&bat=%BATT`,
 
 					imageUrl: imagePath('phonetrack', 'ext_logos/gpslogger.png'),
 					text: t('phonetrack', 'In GpsLogger, go to \'Logging details\' in the sidebar menu, then activate \'Log to custom URL\'.')
@@ -188,7 +218,7 @@ export default {
 				owntracks: {
 					name: t('phonetrack', 'Owntracks (HTTP mode)'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/log/owntracks/${this.session.token}/yourname`,
+						+ `/log/owntracks/${token}/yourname`,
 
 					imageUrl: imagePath('phonetrack', 'ext_logos/owntracks.png'),
 					text: t('phonetrack', 'In the Owntracks preferences menu, go to \'Connections\'.')
@@ -199,7 +229,7 @@ export default {
 				ulogger: {
 					name: t('phonetrack', 'Ulogger'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/log/ulogger/${this.session.token}/yourname`,
+						+ `/log/ulogger/${token}/yourname`,
 
 					imageUrl: imagePath('phonetrack', 'ext_logos/ulogger.png'),
 					text: t('phonetrack', 'In Ulogger, go to settings menu and copy the link below into the \'Server URL\' field.')
@@ -210,7 +240,7 @@ export default {
 				traccar: {
 					name: t('phonetrack', 'Traccar'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/log/traccar/${this.session.token}/yourname`,
+						+ `/log/traccar/${token}/yourname`,
 
 					imageUrl: imagePath('phonetrack', 'ext_logos/traccar.png'),
 					text: t('phonetrack', 'In Traccar client, copy the link below into the \'server URL\' field.'),
@@ -219,7 +249,7 @@ export default {
 				opengts: {
 					name: t('phonetrack', 'OpenGTS'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/log/opengts/${this.session.token}/yourname`,
+						+ `/log/opengts/${token}/yourname`,
 
 					text: t('phonetrack', 'Use this link as the server URL in your OpenGTS compatible logging app.'),
 				},
@@ -227,7 +257,7 @@ export default {
 				overland: {
 					name: t('phonetrack', 'Overland'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/log/overland/${this.session.token}/yourname`,
+						+ `/log/overland/${token}/yourname`,
 
 					text: t('phonetrack', 'Go to \'settings\' in the app.')
 						+ ' ' + t('phonetrack', 'Copy the link below into the \'server address\' field.'),
@@ -236,7 +266,7 @@ export default {
 				locusmap: {
 					name: t('phonetrack', 'Locus Map'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/log/locusmap/${this.session.token}/yourname`,
+						+ `/log/locusmap/${token}/yourname`,
 
 					imageUrl: imagePath('phonetrack', 'ext_logos/locusmap.png'),
 					text: t('phonetrack', 'In LocusMap, copy the link below into the \'server URL\' field. It works with POST and GET methods.'),
@@ -245,23 +275,15 @@ export default {
 				httpget: {
 					name: t('phonetrack', 'HTTP GET'),
 					url: HOST + generateUrl('/apps/phonetrack')
-						+ `/logGet/${this.session.token}/yourname?lat=LAT&lon=LON&alt=ALT&acc=ACC&bat=BAT&sat=SAT&speed=SPD&bearing=DIR&timestamp=TIME`,
+						+ `/logGet/${token}/yourname?lat=LAT&lon=LON&alt=ALT&acc=ACC&bat=BAT&sat=SAT&speed=SPD&bearing=DIR&timestamp=TIME`,
 
 					imageUrl: imagePath('phonetrack', 'ext_logos/get.png'),
 					text: t('phonetrack', 'You can log with any other client with a simple HTTP request.')
 						+ ' ' + t('phonetrack', 'Make sure the logging system sets values for at least \'timestamp\', \'lat\' and \'lon\' GET parameters.'),
 				},
-			},
-		}
-	},
+			}
+		},
 
-	computed: {
-	},
-
-	watch: {
-	},
-
-	methods: {
 		onQrcodeClick(key) {
 			console.debug('onQrcodeClick', key)
 		},
@@ -278,6 +300,10 @@ export default {
 				console.error(error)
 				showError(t('phonetrack', 'Link could not be copied to clipboard'))
 			}
+		},
+
+		onRegenerateToken() {
+			emit('rotate-session-token', { sessionId: this.session.id })
 		},
 
 		async onCopyToken() {

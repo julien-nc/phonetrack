@@ -196,6 +196,27 @@ class SessionMapper extends QBMapper {
 	}
 
 	/**
+	 * Update the session token stored in the device, user share and
+	 * public share rows, which reference the session by both id and token.
+	 *
+	 * @param int $sessionId
+	 * @param string $newToken
+	 * @return void
+	 * @throws Exception
+	 */
+	public function updateDependentSessionTokens(int $sessionId, string $newToken): void {
+		foreach (['phonetrack_devices', 'phonetrack_shares', 'phonetrack_pubshares'] as $table) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->update($table)
+				->set('session_token', $qb->createNamedParameter($newToken, IQueryBuilder::PARAM_STR))
+				->where(
+					$qb->expr()->eq('session_id', $qb->createNamedParameter($sessionId, IQueryBuilder::PARAM_INT))
+				);
+			$qb->executeStatement();
+		}
+	}
+
+	/**
 	 * @param string $userId
 	 * @param int $id
 	 * @return void

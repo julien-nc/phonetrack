@@ -357,6 +357,165 @@ class PageControllerTest extends TestCase {
 		$this->assertEquals(['lasthours' => 3, 'timestampmin' => 100], json_decode($stored->getFilters(), true));
 	}
 
+	public function testCreateSessionGeneratesStrongTokens(): void {
+		$session = $this->pageController->createSession('token-strength-test')->getData();
+
+		$this->assertEquals(1, preg_match('/^[A-Za-z0-9]{40}$/', $session['token']));
+		$this->assertEquals(1, preg_match('/^[A-Za-z0-9]{40}$/', $session['publicviewtoken']));
+		$this->assertNotEquals($session['token'], $session['publicviewtoken']);
+	}
+
+	public function testRotateSessionTokenUpdatesDependentRows(): void {
+		$session = $this->pageController->createSession('rotate-token-test')->getData();
+		$oldToken = $session['token'];
+
+		$device = $this->pageController->addDeviceReservation($session['id'], 'rotate-device')->getData();
+		$pubShare = $this->pageController->createPublicShare($session['id'])->getData();
+		$share = $this->pageController->createShare($session['id'], self::USER_2)->getData();
+
+		$response = $this->pageController->rotateSessionToken($session['id'], 'token');
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$newToken = $response->getData()->getToken();
+
+		$this->assertNotEquals($oldToken, $newToken);
+		$this->assertEquals(1, preg_match('/^[A-Za-z0-9]{40}$/', $newToken));
+
+		// the denormalized references follow the new token
+		$this->assertEquals($newToken, Server::get(DeviceMapper::class)->find($device->getId())->getSessionToken());
+		$this->assertEquals($newToken, Server::get(ShareMapper::class)->findById($share['id'])->getSessionToken());
+		$this->assertEquals($newToken, Server::get(PublicShareMapper::class)->findById($pubShare['id'])->getSessionToken());
+
+		// the session is reachable with the new token only
+		$stored = $this->sessionMapper->findByToken($newToken);
+		$this->assertEquals($session['id'], $stored->getId());
+		$this->expectException(DoesNotExistException::class);
+		$this->sessionMapper->findByToken($oldToken);
+	}
+
+	public function testRotateSessionTokenOfAnotherUserReturnsNotFound(): void {
+		$session = $this->pageController2->createSession('other-user-rotate-test')->getData();
+
+		$response = $this->pageController->rotateSessionToken($session['id'], 'token');
+
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertEquals('not_found', $response->getData()['error']);
+	}
+
+	public function testRotateSessionTokenWithUnknownSessionReturnsNotFound(): void {
+		$response = $this->pageController->rotateSessionToken(999999, 'token');
+
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertEquals('not_found', $response->getData()['error']);
+	}
+
+	public function testRotatePublicViewToken(): void {
+		$session = $this->pageController->createSession('rotate-public-view-test')->getData();
+		$oldToken = $session['publicviewtoken'];
+
+		$response = $this->pageController->rotateSessionToken($session['id'], 'publicviewtoken');
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$newToken = $response->getData()->getPublicviewtoken();
+
+		$this->assertNotEquals($oldToken, $newToken);
+		$this->assertEquals(1, preg_match('/^[A-Za-z0-9]{40}$/', $newToken));
+
+		// the logging token must not be affected
+		$stored = $this->sessionMapper->getUserSessionById(self::USER_1, $session['id']);
+		$this->assertEquals($session['token'], $stored->getToken());
+		$this->assertEquals($newToken, $stored->getPublicviewtoken());
+	}
+
+	public function testRotateSessionTokenWithUnknownTypeReturnsBadRequest(): void {
+		$session = $this->pageController->createSession('rotate-bad-type-test')->getData();
+
+		$response = $this->pageController->rotateSessionToken($session['id'], 'not_a_type');
+
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertEquals('invalid_type', $response->getData()['error']);
+	}
+
+	public function testRotateDeviceToken(): void {
+		$session = $this->pageController->createSession('rotate-name-token-test')->getData();
+		$device = $this->pageController->addDeviceReservation($session['id'], 'rotate-name-test')->getData();
+		$oldNameToken = $device->getNametoken();
+
+		$response = $this->pageController->rotateDeviceToken($session['id'], $device->getId());
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$newNameToken = $response->getData()->getNametoken();
+
+		$this->assertNotEquals($oldNameToken, $newNameToken);
+		$this->assertEquals(1, preg_match('/^[A-Za-z0-9]{40}$/', $newNameToken));
+
+		$stored = Server::get(DeviceMapper::class)->find($device->getId());
+		$this->assertEquals($newNameToken, $stored->getNametoken());
+	}
+
+	public function testRotateDeviceTokenOfAnotherUserReturnsNotFound(): void {
+		$session = $this->pageController->createSession('other-user-rotate-name-test')->getData();
+		$device = $this->pageController->addDeviceReservation($session['id'], 'other-rotate-name-test')->getData();
+
+		$response = $this->pageController2->rotateDeviceToken($session['id'], $device->getId());
+
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertEquals('not_found', $response->getData()['error']);
+	}
+
+	public function testRotatePublicShareToken(): void {
+		$session = $this->pageController->createSession('rotate-pub-share-token-test')->getData();
+		$pubShare = $this->pageController->createPublicShare($session['id'])->getData();
+		$oldShareToken = $pubShare['sharetoken'];
+
+		$response = $this->pageController->rotatePublicShareToken($session['id'], $pubShare['id']);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$newShareToken = $response->getData()->getSharetoken();
+
+		$this->assertNotEquals($oldShareToken, $newShareToken);
+		$this->assertEquals(1, preg_match('/^[A-Za-z0-9]{40}$/', $newShareToken));
+
+		$stored = $this->publicShareMapper->findById($pubShare['id']);
+		$this->assertEquals($newShareToken, $stored->getSharetoken());
+	}
+
+	public function testRotatePublicShareTokenOfAnotherUserReturnsNotFound(): void {
+		$session = $this->pageController2->createSession('other-user-rotate-pub-share-test')->getData();
+		$pubShare = $this->pageController2->createPublicShare($session['id'])->getData();
+
+		$response = $this->pageController->rotatePublicShareToken($session['id'], $pubShare['id']);
+
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertEquals('not_found', $response->getData()['error']);
+	}
+
+	public function testRotateShareToken(): void {
+		$session = $this->pageController->createSession('rotate-share-token-test')->getData();
+		$share = $this->pageController->createShare($session['id'], self::USER_2)->getData();
+		$oldShareToken = $share['sharetoken'];
+
+		$response = $this->pageController->rotateShareToken($session['id'], $share['id']);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$newShareToken = $response->getData()->getSharetoken();
+
+		$this->assertNotEquals($oldShareToken, $newShareToken);
+		$this->assertEquals(1, preg_match('/^[A-Za-z0-9]{40}$/', $newShareToken));
+
+		$stored = Server::get(ShareMapper::class)->findById($share['id']);
+		$this->assertEquals($newShareToken, $stored->getSharetoken());
+	}
+
+	public function testRotateShareTokenOfAnotherUserReturnsNotFound(): void {
+		$session = $this->pageController2->createSession('other-user-rotate-share-test')->getData();
+		$share = $this->pageController2->createShare($session['id'], self::USER_1)->getData();
+
+		$response = $this->pageController->rotateShareToken($session['id'], $share['id']);
+
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+		$this->assertEquals('not_found', $response->getData()['error']);
+	}
+
 	public function testDownloadAndExportWithNewUiFilters(): void {
 		$config = Server::get(IConfig::class);
 		$app = new Application();
