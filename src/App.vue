@@ -367,6 +367,11 @@ export default {
 		subscribe('create-session', this.onCreateSession)
 		subscribe('delete-session', this.onDeleteSession)
 		subscribe('update-session', this.onUpdateSession)
+		subscribe('rotate-session-token', this.onRotateSessionToken)
+		subscribe('rotate-public-view-token', this.onRotatePublicViewToken)
+		subscribe('rotate-name-token', this.onRotateNameToken)
+		subscribe('rotate-public-share-token', this.onRotatePublicShareToken)
+		subscribe('rotate-share-token', this.onRotateShareToken)
 		subscribe('import-session', this.onImportSession)
 		subscribe('session-click', this.onSessionClick)
 		subscribe('session-details-click', this.onSessionDetailsClicked)
@@ -427,6 +432,11 @@ export default {
 		unsubscribe('create-session', this.onCreateSession)
 		unsubscribe('delete-session', this.onDeleteSession)
 		unsubscribe('update-session', this.onUpdateSession)
+		unsubscribe('rotate-session-token', this.onRotateSessionToken)
+		unsubscribe('rotate-public-view-token', this.onRotatePublicViewToken)
+		unsubscribe('rotate-name-token', this.onRotateNameToken)
+		unsubscribe('rotate-public-share-token', this.onRotatePublicShareToken)
+		unsubscribe('rotate-share-token', this.onRotateShareToken)
 		unsubscribe('import-session', this.onImportSession)
 		unsubscribe('session-click', this.onSessionClick)
 		unsubscribe('session-details-click', this.onSessionDetailsClicked)
@@ -717,6 +727,119 @@ export default {
 				const session = this.state.sessions[data.sessionId]
 				Object.assign(session, data.values)
 			})
+		},
+
+		onRotateSessionToken({ sessionId }) {
+			this.confirmTokenRegeneration(
+				t('phonetrack', 'Regenerating the session token will invalidate all logging links of this session.'),
+				() => this.rotateSessionToken(sessionId),
+			)
+		},
+
+		onRotatePublicViewToken({ sessionId }) {
+			this.confirmTokenRegeneration(
+				t('phonetrack', 'Regenerating the public view token will invalidate the public watch link and the public API URLs.'),
+				() => this.rotatePublicViewToken(sessionId),
+			)
+		},
+
+		onRotateNameToken({ sessionId, deviceId }) {
+			this.confirmTokenRegeneration(
+				t('phonetrack', 'Regenerating the name token will invalidate the logging links that use this name token.'),
+				() => this.rotateNameToken(sessionId, deviceId),
+			)
+		},
+
+		onRotatePublicShareToken({ sessionId, publicShareId }) {
+			this.confirmTokenRegeneration(
+				t('phonetrack', 'Regenerating the share token will invalidate this share link.'),
+				() => this.rotatePublicShareToken(sessionId, publicShareId),
+			)
+		},
+
+		onRotateShareToken({ sessionId, shareId }) {
+			this.confirmTokenRegeneration(
+				t('phonetrack', 'Regenerating the share token will invalidate the logging links of the user this session is shared with.'),
+				() => this.rotateShareToken(sessionId, shareId),
+			)
+		},
+
+		confirmTokenRegeneration(text, onConfirm) {
+			getDialogBuilder(t('phonetrack', 'Confirm token regeneration'))
+				.setText(text)
+				.setSeverity('warning')
+				.addButton({
+					label: t('phonetrack', 'Regenerate'),
+					variant: 'warning',
+					callback: onConfirm,
+				})
+				.addButton({
+					label: t('phonetrack', 'Cancel'),
+					callback: () => {},
+				})
+				.build()
+				.show()
+		},
+
+		async rotateSessionToken(sessionId) {
+			const url = generateUrl('/apps/phonetrack/session/{sessionId}/rotate-token', { sessionId })
+			try {
+				const response = await axios.post(url, { type: 'token' })
+				this.state.sessions[sessionId].token = response.data.token
+			} catch (error) {
+				console.error(error)
+				showError(t('phonetrack', 'Failed to regenerate the session token'))
+			}
+		},
+
+		async rotatePublicViewToken(sessionId) {
+			const url = generateUrl('/apps/phonetrack/session/{sessionId}/rotate-token', { sessionId })
+			try {
+				const response = await axios.post(url, { type: 'publicviewtoken' })
+				this.state.sessions[sessionId].publicviewtoken = response.data.publicviewtoken
+			} catch (error) {
+				console.error(error)
+				showError(t('phonetrack', 'Failed to regenerate the public view token'))
+			}
+		},
+
+		async rotateNameToken(sessionId, deviceId) {
+			const url = generateUrl('/apps/phonetrack/session/{sessionId}/device/{deviceId}/rotate-token', { sessionId, deviceId })
+			try {
+				const response = await axios.post(url)
+				this.state.sessions[sessionId].devices[deviceId].nametoken = response.data.nametoken
+			} catch (error) {
+				console.error(error)
+				showError(t('phonetrack', 'Failed to regenerate the name token'))
+			}
+		},
+
+		async rotatePublicShareToken(sessionId, publicShareId) {
+			const url = generateUrl('/apps/phonetrack/session/{sessionId}/pub-share/{pubShareId}/rotate-token', { sessionId, pubShareId: publicShareId })
+			try {
+				const response = await axios.post(url)
+				const publicShare = this.state.sessions[sessionId].public_shares.find(pubShare => pubShare.id === publicShareId)
+				if (publicShare) {
+					publicShare.sharetoken = response.data.sharetoken
+				}
+			} catch (error) {
+				console.error(error)
+				showError(t('phonetrack', 'Failed to regenerate the share token'))
+			}
+		},
+
+		async rotateShareToken(sessionId, shareId) {
+			const url = generateUrl('/apps/phonetrack/session/{sessionId}/share/{shareId}/rotate-token', { sessionId, shareId })
+			try {
+				const response = await axios.post(url)
+				const share = this.state.sessions[sessionId].shares.find(sh => sh.id === shareId)
+				if (share) {
+					share.sharetoken = response.data.sharetoken
+				}
+			} catch (error) {
+				console.error(error)
+				showError(t('phonetrack', 'Failed to regenerate the share token'))
+			}
 		},
 
 		onUpdateDevice(data) {

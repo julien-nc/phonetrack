@@ -17,9 +17,11 @@ use OCA\PhoneTrack\Db\DeviceMapper;
 use OCA\PhoneTrack\Db\GeofenceMapper;
 use OCA\PhoneTrack\Db\PointMapper;
 use OCA\PhoneTrack\Db\ProximMapper;
+use OCA\PhoneTrack\Db\PublicShare;
 use OCA\PhoneTrack\Db\PublicShareMapper;
 use OCA\PhoneTrack\Db\Session;
 use OCA\PhoneTrack\Db\SessionMapper;
+use OCA\PhoneTrack\Db\Share;
 use OCA\PhoneTrack\Db\ShareMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\DB\Exception;
@@ -36,6 +38,7 @@ use OCP\IDBConnection;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Lock\LockedException;
+use OCP\Security\ISecureRandom;
 use Psr\Log\LoggerInterface;
 use stdClass;
 
@@ -58,9 +61,19 @@ class SessionService {
 		private IRootFolder $root,
 		private IConfig $config,
 		private IAppConfig $appConfig,
+		private ISecureRandom $secureRandom,
 		private LoggerInterface $logger,
 	) {
 		$this->appVersion = $this->appConfig->getValueString(Application::APP_ID, 'installed_version');
+	}
+
+	/**
+	 * Generate a random token with a CSPRNG.
+	 * All tokens exposed in URLs or used as access credentials
+	 * (session, public view, share and device name tokens) must use this.
+	 */
+	public function generateToken(): string {
+		return $this->secureRandom->generate(40, ISecureRandom::CHAR_ALPHANUMERIC);
 	}
 
 	private function db_quote_escape_string($str) {
@@ -1247,10 +1260,57 @@ class SessionService {
 		}
 
 		// determine token
-		$token = md5($userId . $name . rand());
-		$publicViewToken = md5($userId . $name . rand());
+		$token = $this->generateToken();
+		$publicViewToken = $this->generateToken();
 
 		return $this->sessionMapper->createSession($userId, $name, $token, $publicViewToken, false);
+	}
+
+	/**
+	 * Replace the logging token of a session with a new random one.
+	 * The token is stored in the device, user share and public share rows,
+	 * so those references are updated in the same transaction.
+	 */
+	public function rotateSessionToken(int $sessionId, string $userId): Session {
+		$session = $this->sessionMapper->getUserSessionById($userId, $sessionId);
+		$session->setToken($this->generateToken());
+		try {
+			$this->db->beginTransaction();
+			$session = $this->sessionMapper->update($session);
+			$this->sessionMapper->updateDependentSessionTokens($session->getId(), $session->getToken());
+			$this->db->commit();
+		} catch (\Exception|\Throwable $e) {
+			$this->db->rollBack();
+			throw $e;
+		}
+		return $session;
+	}
+
+	public function rotatePublicViewToken(int $sessionId, string $userId): Session {
+		$session = $this->sessionMapper->getUserSessionById($userId, $sessionId);
+		$session->setPublicviewtoken($this->generateToken());
+		return $this->sessionMapper->update($session);
+	}
+
+	public function rotateDeviceToken(int $sessionId, int $deviceId, string $userId): Device {
+		$this->sessionMapper->getUserSessionById($userId, $sessionId);
+		$device = $this->deviceMapper->getBySessionIdAndDeviceId($sessionId, $deviceId);
+		$device->setNametoken($this->generateToken());
+		return $this->deviceMapper->update($device);
+	}
+
+	public function rotatePublicShareToken(int $sessionId, int $pubShareId, string $userId): PublicShare {
+		$session = $this->sessionMapper->getUserSessionById($userId, $sessionId);
+		$publicShare = $this->publicShareMapper->findByIdAndSessionToken($pubShareId, $session->getToken());
+		$publicShare->setSharetoken($this->generateToken());
+		return $this->publicShareMapper->update($publicShare);
+	}
+
+	public function rotateShareToken(int $sessionId, int $shareId, string $userId): Share {
+		$session = $this->sessionMapper->getUserSessionById($userId, $sessionId);
+		$share = $this->shareMapper->findByIdAndSessionToken($shareId, $session->getToken());
+		$share->setSharetoken($this->generateToken());
+		return $this->shareMapper->update($share);
 	}
 
 	public function importSession(string $userId, string $path): Session {

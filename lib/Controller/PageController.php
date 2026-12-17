@@ -268,6 +268,71 @@ class PageController extends Controller {
 		return new DataResponse($session);
 	}
 
+	/**
+	 * @param int $sessionId
+	 * @param string $type 'token' or 'publicviewtoken'
+	 * @return DataResponse
+	 */
+	#[NoAdminRequired]
+	public function rotateSessionToken(int $sessionId, string $type = 'token'): DataResponse {
+		if ($type !== 'token' && $type !== 'publicviewtoken') {
+			return new DataResponse(['error' => 'invalid_type'], Http::STATUS_BAD_REQUEST);
+		}
+		try {
+			$session = $type === 'token'
+				? $this->sessionService->rotateSessionToken($sessionId, $this->userId)
+				: $this->sessionService->rotatePublicViewToken($sessionId, $this->userId);
+		} catch (DoesNotExistException|MultipleObjectsReturnedException $e) {
+			return new DataResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND);
+		}
+		return new DataResponse($session);
+	}
+
+	/**
+	 * @param int $sessionId
+	 * @param int $deviceId
+	 * @return DataResponse
+	 */
+	#[NoAdminRequired]
+	public function rotateDeviceToken(int $sessionId, int $deviceId): DataResponse {
+		try {
+			$device = $this->sessionService->rotateDeviceToken($sessionId, $deviceId, $this->userId);
+		} catch (DoesNotExistException|MultipleObjectsReturnedException $e) {
+			return new DataResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND);
+		}
+		return new DataResponse($device);
+	}
+
+	/**
+	 * @param int $sessionId
+	 * @param int $pubShareId
+	 * @return DataResponse
+	 */
+	#[NoAdminRequired]
+	public function rotatePublicShareToken(int $sessionId, int $pubShareId): DataResponse {
+		try {
+			$publicShare = $this->sessionService->rotatePublicShareToken($sessionId, $pubShareId, $this->userId);
+		} catch (DoesNotExistException|MultipleObjectsReturnedException $e) {
+			return new DataResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND);
+		}
+		return new DataResponse($publicShare);
+	}
+
+	/**
+	 * @param int $sessionId
+	 * @param int $shareId
+	 * @return DataResponse
+	 */
+	#[NoAdminRequired]
+	public function rotateShareToken(int $sessionId, int $shareId): DataResponse {
+		try {
+			$share = $this->sessionService->rotateShareToken($sessionId, $shareId, $this->userId);
+		} catch (DoesNotExistException|MultipleObjectsReturnedException $e) {
+			return new DataResponse(['error' => 'not_found'], Http::STATUS_NOT_FOUND);
+		}
+		return new DataResponse($share);
+	}
+
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function downloadSession(int $sessionId, ?bool $useNewUiFilters = null): StreamTraversableResponse|TemplateResponse {
@@ -579,7 +644,7 @@ class PageController extends Controller {
 			if ($device->getNametoken() !== null && $device->getNametoken() !== '') {
 				return new DataResponse(['error' => 'already_reserved'], Http::STATUS_CONFLICT);
 			}
-			$nameToken = md5('nametoken' . $this->userId . rand());
+			$nameToken = $this->sessionService->generateToken();
 			$device->setNametoken($nameToken);
 			$device = $this->deviceMapper->update($device);
 			return new DataResponse($device);
@@ -588,7 +653,7 @@ class PageController extends Controller {
 			$device = new Device();
 			$device->setSessionId($session->getId());
 			$device->setSessionToken($session->getToken());
-			$nameToken = md5('nametoken' . $this->userId . rand());
+			$nameToken = $this->sessionService->generateToken();
 			$device->setNametoken($nameToken);
 			$device->setName($deviceName);
 			$device->setEnabled(0);
@@ -616,7 +681,7 @@ class PageController extends Controller {
 		}
 
 		// determine token
-		$shareToken = md5('share' . $this->userId . $session->getName() . rand());
+		$shareToken = $this->sessionService->generateToken();
 
 		$filters = $this->toolsService->getUserFilter($this->userId);
 
@@ -714,7 +779,7 @@ class PageController extends Controller {
 		} catch (DoesNotExistException) {
 		}
 
-		$shareToken = md5('share' . $this->userId . $session->getName() . rand());
+		$shareToken = $this->sessionService->generateToken();
 
 		$newShare = new Share();
 		$newShare->setSessionId($session->getId());

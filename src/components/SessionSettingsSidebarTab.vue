@@ -87,6 +87,14 @@
 				{{ rd.name }}: {{ rd.nametoken }}
 			</span>
 			<NcButton
+				:title="t('phonetrack', 'Regenerate the name token')"
+				:disabled="!isSessionOwnedByCurrentUser"
+				@click="onRotateNameToken(rd.id)">
+				<template #icon>
+					<LockResetIcon :size="20" />
+				</template>
+			</NcButton>
+			<NcButton
 				:title="t('phonetrack', 'Delete name reservation')"
 				:disabled="!isSessionOwnedByCurrentUser"
 				@click="onDeleteNameReservation(rd.id)">
@@ -103,6 +111,7 @@ import ContentSaveOutlineIcon from 'vue-material-design-icons/ContentSaveOutline
 import LockIcon from 'vue-material-design-icons/Lock.vue'
 import LockOpenOutlineIcon from 'vue-material-design-icons/LockOpenOutline.vue'
 import TrashCanOutlineIcon from 'vue-material-design-icons/TrashCanOutline.vue'
+import LockResetIcon from 'vue-material-design-icons/LockReset.vue'
 
 import NcFormBoxSwitch from '@nextcloud/vue/components/NcFormBoxSwitch'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -133,6 +142,7 @@ export default {
 		LockOpenOutlineIcon,
 		ContentSaveOutlineIcon,
 		TrashCanOutlineIcon,
+		LockResetIcon,
 	},
 
 	props: {
@@ -315,6 +325,10 @@ export default {
 
 		onDeleteNameReservation(deviceId) {
 			emit('update-device', { deviceId, sessionId: this.session.id, values: { nametoken: '' } })
+		},
+
+		onRotateNameToken(deviceId) {
+			emit('rotate-name-token', { sessionId: this.session.id, deviceId })
 		},
 	},
 }
