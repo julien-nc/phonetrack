@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 1.9.0 – 2026-12-23
+
+### Added
+
+- Let users rotate the session, public view, device name and share access tokens on demand, from the UI or the new endpoints @julien-nc
+
+### Changed
+
+- Load heavy frontend libraries on demand: the eagerly loaded JS dropped from about 5.5 MB to about 1.5 MB @julien-nc
+- Replace the @nextcloud/moment dependency with native date helpers @julien-nc
+- Update npm packages and remove some useless ones @julien-nc
+
+### Fixed
+
+- Generate all access tokens with a cryptographically secure random generator instead of md5(rand()) (reported by @bakayaroww) @julien-nc
+- Only roll back when a transaction is active when rotating a session token @julien-nc
+- Make maplibre paint property changes visible immediately when 3D terrain is enabled @julien-nc
+- Let the "Filters" navigation item toggle the filters sidebar @julien-nc
+
 ## 1.8.1 – 2026-12-05
 
 ### Fixed
