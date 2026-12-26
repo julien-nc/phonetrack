@@ -1115,27 +1115,32 @@ class SessionService {
 
 			if ($isForPublicPage) {
 				unset($jsonDevice['session_id']);
+				unset($jsonDevice['nametoken']);
 			}
 			unset($jsonDevice['session_token']);
 
-			// geofences
-			$geofences = $this->geofenceMapper->findByDeviceId($device->getId());
-			$jsonDevice['geofences'] = [];
-			foreach ($geofences as $geofence) {
-				$jsonDevice['geofences'][$geofence->getId()] = $geofence->jsonSerialize();
-			}
-			if (empty($jsonDevice['geofences'])) {
-				$jsonDevice['geofences'] = new stdClass();
-			}
+			// geofences and proximity alerts are not sent to public visitors,
+			// they only contain alert settings like webhook URLs and email addresses
+			if (!$isForPublicPage) {
+				// geofences
+				$geofences = $this->geofenceMapper->findByDeviceId($device->getId());
+				$jsonDevice['geofences'] = [];
+				foreach ($geofences as $geofence) {
+					$jsonDevice['geofences'][$geofence->getId()] = $geofence->jsonSerialize();
+				}
+				if (empty($jsonDevice['geofences'])) {
+					$jsonDevice['geofences'] = new stdClass();
+				}
 
-			// proximity alerts
-			$proxims = $this->proximMapper->findByDeviceId1($device->getId());
-			$jsonDevice['proxims'] = [];
-			foreach ($proxims as $proxim) {
-				$jsonDevice['proxims'][$proxim->getId()] = $proxim->jsonSerialize();
-			}
-			if (empty($jsonDevice['proxims'])) {
-				$jsonDevice['proxims'] = new stdClass();
+				// proximity alerts
+				$proxims = $this->proximMapper->findByDeviceId1($device->getId());
+				$jsonDevice['proxims'] = [];
+				foreach ($proxims as $proxim) {
+					$jsonDevice['proxims'][$proxim->getId()] = $proxim->jsonSerialize();
+				}
+				if (empty($jsonDevice['proxims'])) {
+					$jsonDevice['proxims'] = new stdClass();
+				}
 			}
 
 			// points

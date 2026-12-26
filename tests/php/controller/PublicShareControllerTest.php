@@ -11,6 +11,8 @@ namespace OCA\PhoneTrack\Controller;
 use OCA\PhoneTrack\AppInfo\Application;
 use OCA\PhoneTrack\Db\Device;
 use OCA\PhoneTrack\Db\DeviceMapper;
+use OCA\PhoneTrack\Db\Geofence;
+use OCA\PhoneTrack\Db\GeofenceMapper;
 use OCA\PhoneTrack\Db\PointMapper;
 use OCA\PhoneTrack\Db\PublicShare;
 use OCA\PhoneTrack\Db\PublicShareMapper;
@@ -268,6 +270,95 @@ class PublicShareControllerTest extends TestCase {
 		$share = $this->createShare($session, []);
 		$this->config->setUserValue(self::USER_1, Application::APP_ID, 'distance_unit', 'imperial');
 
+		$state = $this->getPublicIndexState($share->getSharetoken());
+
+		$this->assertEquals('imperial', $state['settings']['distance_unit']);
+	}
+
+	public function testIndexWithDeviceRestrictedShareOnlyProvidesThatDevice(): void {
+		[$session, $device1] = $this->createSessionWithDevice('pubshare-device-restriction-index-test');
+		$device2 = $this->addDeviceToSession($session, 'dev2');
+		$this->pointMapper->addPoint($device2->getId(), 47.7, -2.7, time() - 30, useragent: 'test');
+
+		$geofence = new Geofence();
+		$geofence->setName('fence');
+		$geofence->setDeviceid($device1->getId());
+		$geofence->setLatmin(47.0);
+		$geofence->setLatmax(48.0);
+		$geofence->setLonmin(-3.0);
+		$geofence->setLonmax(-2.0);
+		$geofence->setUrlenter('https://example.org/webhook?secret=abc123');
+		$geofence->setSendemail(1);
+		$geofence->setEmailaddr('someone@example.org');
+		Server::get(GeofenceMapper::class)->insert($geofence);
+
+		$share = $this->createShare($session, [], devicename: 'dev1');
+
+		$state = $this->getPublicIndexState($share->getSharetoken());
+
+		// only the device the share is restricted to is provided
+		$devices = $state['sessions'][$share->getSharetoken()]['devices'];
+		$this->assertArrayHasKey($device1->getId(), $devices);
+		$this->assertArrayNotHasKey($device2->getId(), $devices);
+
+		// geofences, proximity alerts and name tokens are not provided on public pages
+		$device = $devices[$device1->getId()];
+		$this->assertArrayNotHasKey('geofences', $device);
+		$this->assertArrayNotHasKey('proxims', $device);
+		$this->assertArrayNotHasKey('nametoken', $device);
+		$this->assertStringNotContainsString('secret=abc123', json_encode($state));
+		$this->assertStringNotContainsString('someone@example.org', json_encode($state));
+	}
+
+	public function testIndexWithoutDeviceRestrictionProvidesAllDevices(): void {
+		[$session, $device1] = $this->createSessionWithDevice('pubshare-no-restriction-index-test');
+		$device2 = $this->addDeviceToSession($session, 'dev2');
+
+		$share = $this->createShare($session, []);
+
+		$state = $this->getPublicIndexState($share->getSharetoken());
+
+		$devices = $state['sessions'][$share->getSharetoken()]['devices'];
+		$this->assertArrayHasKey($device1->getId(), $devices);
+		$this->assertArrayHasKey($device2->getId(), $devices);
+	}
+
+	public function testGetDevicePointsWithDeviceRestrictedShareReturnsPointsForAllowedDevice(): void {
+		$now = time();
+		[$session, $device1] = $this->createSessionWithDevice('pubshare-device-restriction-points-test');
+		$this->addDeviceToSession($session, 'dev2');
+		$ts = $now - 30;
+		$this->pointMapper->addPoint($device1->getId(), 47.7, -2.7, $ts, useragent: 'test');
+
+		$share = $this->createShare($session, [], devicename: 'dev1');
+
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device1->getId());
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$timestamps = array_map(fn ($point) => $point->getTimestamp(), $response->getData());
+		$this->assertEquals([$ts], $timestamps);
+	}
+
+	public function testGetDevicePointsWithDeviceRestrictedShareReturnsNotFoundForOtherDevice(): void {
+		$now = time();
+		[$session, $device1] = $this->createSessionWithDevice('pubshare-device-restriction-404-test');
+		$device2 = $this->addDeviceToSession($session, 'dev2');
+		$this->pointMapper->addPoint($device2->getId(), 47.7, -2.7, $now - 30, useragent: 'test');
+
+		// the device belongs to the session but is not the one the share is restricted to
+		$share = $this->createShare($session, [], devicename: 'dev1');
+
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device2->getId());
+
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
+	}
+
+	private function setSessionPublic(Session $session, bool $isPublic): void {
+		$session->setPublic($isPublic ? 1 : 0);
+		$this->sessionMapper->update($session);
+	}
+
+	private function getPublicIndexState(string $shareToken): array {
 		$providedState = null;
 		$initialState = $this->createMock(IInitialState::class);
 		$initialState->method('provideInitialState')
@@ -291,14 +382,9 @@ class PublicShareControllerTest extends TestCase {
 			$initialState,
 		);
 
-		$controller->index($share->getSharetoken());
+		$controller->index($shareToken);
 
-		$this->assertEquals('imperial', $providedState['settings']['distance_unit']);
-	}
-
-	private function setSessionPublic(Session $session, bool $isPublic): void {
-		$session->setPublic($isPublic ? 1 : 0);
-		$this->sessionMapper->update($session);
+		return $providedState ?? [];
 	}
 
 	private function createSessionWithDevice(string $name): array {
@@ -316,7 +402,18 @@ class PublicShareControllerTest extends TestCase {
 		return [$session, $device];
 	}
 
-	private function createShare(Session $session, array $filters, int $lastposonly = 0): PublicShare {
+	private function addDeviceToSession(Session $session, string $name): Device {
+		$device = new Device();
+		$device->setSessionId($session->getId());
+		$device->setSessionToken($session->getToken());
+		$device->setName($name);
+		$device->setNametoken(md5('nametoken' . $name . rand()));
+		$device->setEnabled(1);
+		$device->setColorCriteria(0);
+		return $this->deviceMapper->insert($device);
+	}
+
+	private function createShare(Session $session, array $filters, int $lastposonly = 0, ?string $devicename = null): PublicShare {
 		$share = new PublicShare();
 		$share->setSessionId($session->getId());
 		$share->setSessionToken($session->getToken());
@@ -324,6 +421,7 @@ class PublicShareControllerTest extends TestCase {
 		$share->setFilters(json_encode($filters));
 		$share->setLastposonly($lastposonly);
 		$share->setGeofencify(0);
+		$share->setDevicename($devicename);
 		return $this->publicShareMapper->insert($share);
 	}
 

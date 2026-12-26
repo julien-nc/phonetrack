@@ -34,6 +34,7 @@ use OCP\DB\Exception;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IRequest;
+use stdClass;
 
 class PublicShareController extends Controller {
 
@@ -62,6 +63,7 @@ class PublicShareController extends Controller {
 	public function index(string $token): TemplateResponse {
 		try {
 			$session = $this->sessionMapper->getPublicSessionByPublicViewToken($token);
+			$share = null;
 		} catch (DoesNotExistException $e) {
 			try {
 				$share = $this->publicShareMapper->findByShareToken($token);
@@ -102,8 +104,22 @@ class PublicShareController extends Controller {
 
 		$serializedSession = $this->sessionService->serializeSession($session, true);
 		$serializedSession['id'] = $token;
+		if ($share !== null) {
+			// a share restricted to one device must not expose the other devices of the session
+			$restrictedDeviceName = $share->getDevicename();
+			if ($restrictedDeviceName !== null && $restrictedDeviceName !== '') {
+				foreach ($serializedSession['devices'] as $deviceId => $device) {
+					if ($device['name'] !== $restrictedDeviceName) {
+						unset($serializedSession['devices'][$deviceId]);
+					}
+				}
+			}
+		}
 		foreach ($serializedSession['devices'] as $deviceId => $device) {
 			$serializedSession['devices'][$deviceId]['session_id'] = $token;
+		}
+		if (empty($serializedSession['devices'])) {
+			$serializedSession['devices'] = new stdClass();
 		}
 
 		$state = [
@@ -144,6 +160,7 @@ class PublicShareController extends Controller {
 	): DataResponse {
 		try {
 			$session = $this->sessionMapper->getPublicSessionByPublicViewToken($shareToken);
+			$share = null;
 			$filters = [];
 			$lastposonly = false;
 		} catch (DoesNotExistException $e) {
@@ -180,6 +197,15 @@ class PublicShareController extends Controller {
 			$device = $this->deviceMapper->getBySessionIdAndDeviceId($session->getId(), $deviceId);
 		} catch (DoesNotExistException $e) {
 			return new DataResponse(['error' => 'device_not_found'], Http::STATUS_NOT_FOUND);
+		}
+
+		// a share restricted to one device must not expose the points of the other devices of the session
+		if ($share !== null) {
+			$restrictedDeviceName = $share->getDevicename();
+			if ($restrictedDeviceName !== null && $restrictedDeviceName !== ''
+				&& $device->getName() !== $restrictedDeviceName) {
+				return new DataResponse(['error' => 'device_not_found'], Http::STATUS_NOT_FOUND);
+			}
 		}
 
 		// override the min and max timestamps in any case

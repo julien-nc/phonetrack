@@ -64,7 +64,7 @@
 				:displayedDatasets="displayedDatasets"
 				:settings="settings" />
 		</NcAppSidebarTab>
-		<NcAppSidebarTab
+		<NcAppSidebarTab v-if="!isPublicPage"
 			id="device-geofences"
 			:name="t('phonetrack', 'Geofences')"
 			:order="4">
@@ -77,7 +77,7 @@
 				:session="session"
 				:settings="settings" />
 		</NcAppSidebarTab>
-		<NcAppSidebarTab
+		<NcAppSidebarTab v-if="!isPublicPage"
 			id="device-proxims"
 			:name="t('phonetrack', 'Proximity alerts')"
 			:order="5">
