@@ -11,6 +11,7 @@ namespace OCA\PhoneTrack\Controller;
 use OCA\PhoneTrack\AppInfo\Application;
 use OCA\PhoneTrack\Db\DeviceMapper;
 use OCA\PhoneTrack\Db\PointMapper;
+use OCA\PhoneTrack\Db\PublicShare;
 use OCA\PhoneTrack\Db\PublicShareMapper;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\TileServerMapper;
@@ -240,27 +241,48 @@ class PublicShareController extends Controller {
 			$maxPoints = 1;
 		}
 
+		$data = $combine
+			? $this->sessionService->getDevicePointsCombined(
+				$device->getId(), $minTimestamp, $maxTimestamp, $maxPoints,
+				$filters['satellitesmin'] ?? null, $filters['satellitesmax'] ?? null,
+				$filters['altitudemin'] ?? null, $filters['altitudemax'] ?? null,
+				$filters['accuracymin'] ?? null, $filters['accuracymax'] ?? null,
+				$filters['batterylevelmin'] ?? null, $filters['batterylevelmax'] ?? null,
+				$filters['speedmin'] ?? null, $filters['speedmax'] ?? null,
+				$filters['bearingmin'] ?? null, $filters['bearingmax'] ?? null,
+				$filters['timestampmax'] ?? null, $filters['timestampmin'] ?? null,
+			)
+			: $this->pointMapper->getDevicePoints(
+				$deviceId, $minTimestamp, $maxTimestamp, $maxPoints,
+				$filters['satellitesmin'] ?? null, $filters['satellitesmax'] ?? null,
+				$filters['altitudemin'] ?? null, $filters['altitudemax'] ?? null,
+				$filters['accuracymin'] ?? null, $filters['accuracymax'] ?? null,
+				$filters['batterylevelmin'] ?? null, $filters['batterylevelmax'] ?? null,
+				$filters['speedmin'] ?? null, $filters['speedmax'] ?? null,
+				$filters['bearingmin'] ?? null, $filters['bearingmax'] ?? null,
+			);
+
 		return new DataResponse(
-			$combine
-				? $this->sessionService->getDevicePointsCombined(
-					$device->getId(), $minTimestamp, $maxTimestamp, $maxPoints,
-					$filters['satellitesmin'] ?? null, $filters['satellitesmax'] ?? null,
-					$filters['altitudemin'] ?? null, $filters['altitudemax'] ?? null,
-					$filters['accuracymin'] ?? null, $filters['accuracymax'] ?? null,
-					$filters['batterylevelmin'] ?? null, $filters['batterylevelmax'] ?? null,
-					$filters['speedmin'] ?? null, $filters['speedmax'] ?? null,
-					$filters['bearingmin'] ?? null, $filters['bearingmax'] ?? null,
-					$filters['timestampmax'] ?? null, $filters['timestampmin'] ?? null,
-				)
-				: $this->pointMapper->getDevicePoints(
-					$deviceId, $minTimestamp, $maxTimestamp, $maxPoints,
-					$filters['satellitesmin'] ?? null, $filters['satellitesmax'] ?? null,
-					$filters['altitudemin'] ?? null, $filters['altitudemax'] ?? null,
-					$filters['accuracymin'] ?? null, $filters['accuracymax'] ?? null,
-					$filters['batterylevelmin'] ?? null, $filters['batterylevelmax'] ?? null,
-					$filters['speedmin'] ?? null, $filters['speedmax'] ?? null,
-					$filters['bearingmin'] ?? null, $filters['bearingmax'] ?? null,
-				)
+			$this->geofencifyResponseData($data, $device->getId(), $share, $combine)
 		);
 	}
+
+	/**
+	 * A share can ask to only expose positions snapped to the center of the
+	 * nearest geofence containing them, points outside every geofence are dropped
+	 * @param array $data list of points, or ['before' => Point[], 'after' => Point[]] in combine mode
+	 */
+	private function geofencifyResponseData(array $data, int $deviceId, ?PublicShare $share, bool $combine): array {
+		if ($share === null || !(bool)$share->getGeofencify()) {
+			return $data;
+		}
+		if ($combine) {
+			$data['before'] = $this->sessionService->geofencifyPoints($deviceId, $data['before']);
+			$data['after'] = $this->sessionService->geofencifyPoints($deviceId, $data['after']);
+		} else {
+			$data = $this->sessionService->geofencifyPoints($deviceId, $data);
+		}
+		return $data;
+	}
 }
+

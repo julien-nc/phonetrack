@@ -3769,6 +3769,9 @@ class OldPageController extends Controller {
 				}
 			}
 			$res->closeCursor();
+			if (intval($dbGeofencify) === 1 && count($entries) > 0) {
+				$entries = $this->geofencifyPublicEntries($entries, $devid);
+			}
 			if (count($entries) > 0) {
 				$result[$dbpubtoken][$name] = [
 					'color' => $color,
@@ -3777,6 +3780,40 @@ class OldPageController extends Controller {
 			}
 		}
 		return new DataResponse($result);
+	}
+
+	/**
+	 * Replace each point by the center of the nearest geofence containing it,
+	 * points outside every geofence of the device are dropped
+	 */
+	private function geofencifyPublicEntries(array $entries, $deviceId): array {
+		$geofencesCenter = $this->getDeviceFencesCenter($deviceId);
+		$result = [];
+		foreach ($entries as $entry) {
+			$nearestName = null;
+			$distMin = null;
+			foreach ($geofencesCenter as $name => $coords) {
+				if ($entry['lat'] >= $coords[2]
+					&& $entry['lat'] <= $coords[3]
+					&& $entry['lon'] >= $coords[4]
+					&& $entry['lon'] <= $coords[5]) {
+					$dist = ToolsService::distance($coords[0], $coords[1], $entry['lat'], $entry['lon']);
+					if ($nearestName === null || $dist < $distMin) {
+						$distMin = $dist;
+						$nearestName = $name;
+					}
+				}
+			}
+			if ($nearestName !== null) {
+				$result[] = [
+					'lat' => $geofencesCenter[$nearestName][0],
+					'lon' => $geofencesCenter[$nearestName][1],
+					'timestamp' => $entry['timestamp'],
+					'useragent' => $entry['useragent'],
+				];
+			}
+		}
+		return $result;
 	}
 
 	/**

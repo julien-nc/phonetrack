@@ -15,6 +15,7 @@ use OCA\PhoneTrack\AppInfo\Application;
 use OCA\PhoneTrack\Db\Device;
 use OCA\PhoneTrack\Db\DeviceMapper;
 use OCA\PhoneTrack\Db\GeofenceMapper;
+use OCA\PhoneTrack\Db\Point;
 use OCA\PhoneTrack\Db\PointMapper;
 use OCA\PhoneTrack\Db\ProximMapper;
 use OCA\PhoneTrack\Db\PublicShare;
@@ -1254,6 +1255,54 @@ class SessionService {
 			}
 		}
 		return $points;
+	}
+
+	/**
+	 * Replace each point by the center of the nearest geofence containing it.
+	 * Points outside every geofence of the device are dropped.
+	 * @param Point[] $points
+	 * @return Point[]
+	 */
+	public function geofencifyPoints(int $deviceId, array $points): array {
+		$geofences = $this->geofenceMapper->findByDeviceId($deviceId);
+		if (empty($geofences)) {
+			return [];
+		}
+		$result = [];
+		foreach ($points as $point) {
+			$lat = $point->getLat();
+			$lon = $point->getLon();
+			$nearest = null;
+			$nearestDist = null;
+			foreach ($geofences as $geofence) {
+				if ($lat >= $geofence->getLatmin()
+					&& $lat <= $geofence->getLatmax()
+					&& $lon >= $geofence->getLonmin()
+					&& $lon <= $geofence->getLonmax()) {
+					$dist = ToolsService::distance(
+						($geofence->getLatmin() + $geofence->getLatmax()) / 2,
+						($geofence->getLonmin() + $geofence->getLonmax()) / 2,
+						$lat, $lon,
+					);
+					if ($nearest === null || $dist < $nearestDist) {
+						$nearest = $geofence;
+						$nearestDist = $dist;
+					}
+				}
+			}
+			if ($nearest !== null) {
+				$point->setLat(($nearest->getLatmin() + $nearest->getLatmax()) / 2);
+				$point->setLon(($nearest->getLonmin() + $nearest->getLonmax()) / 2);
+				$point->setAccuracy(null);
+				$point->setSatellites(null);
+				$point->setAltitude(null);
+				$point->setBatterylevel(null);
+				$point->setSpeed(null);
+				$point->setBearing(null);
+				$result[] = $point;
+			}
+		}
+		return $result;
 	}
 
 	public function createSession(string $userId, string $name): Session {

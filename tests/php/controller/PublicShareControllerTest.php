@@ -353,6 +353,61 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
 	}
 
+	public function testGetDevicePointsGeofencifySnapsPointsToNearestFenceCenter(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-geofencify-test');
+		$ts = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.15, 2.15, $ts, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 48.0, 3.0, $ts - 60, useragent: 'test');
+
+		$geofence = new Geofence();
+		$geofence->setName('fence');
+		$geofence->setDeviceid($device->getId());
+		$geofence->setLatmin(47.0);
+		$geofence->setLatmax(47.2);
+		$geofence->setLonmin(2.0);
+		$geofence->setLonmax(2.2);
+		Server::get(GeofenceMapper::class)->insert($geofence);
+
+		$share = $this->createShare($session, [], geofencify: 1);
+
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId());
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$points = $response->getData();
+		// the point inside the fence is replaced by the fence center, the one outside is dropped
+		$this->assertCount(1, $points);
+		$this->assertEquals(47.1, $points[0]->getLat());
+		$this->assertEquals(2.1, $points[0]->getLon());
+		$this->assertEquals($ts, $points[0]->getTimestamp());
+		$this->assertNull($points[0]->getAccuracy());
+		$this->assertNull($points[0]->getBatterylevel());
+	}
+
+	public function testGetDevicePointsWithoutGeofencifyReturnsExactPoints(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-geofencify-off-test');
+		$ts = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.15, 2.15, $ts, useragent: 'test');
+
+		$geofence = new Geofence();
+		$geofence->setName('fence');
+		$geofence->setDeviceid($device->getId());
+		$geofence->setLatmin(47.0);
+		$geofence->setLatmax(47.2);
+		$geofence->setLonmin(2.0);
+		$geofence->setLonmax(2.2);
+		Server::get(GeofenceMapper::class)->insert($geofence);
+
+		$share = $this->createShare($session, []);
+
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId());
+
+		$points = $response->getData();
+		$this->assertEquals(47.15, $points[0]->getLat());
+		$this->assertEquals(2.15, $points[0]->getLon());
+	}
+
 	private function setSessionPublic(Session $session, bool $isPublic): void {
 		$session->setPublic($isPublic ? 1 : 0);
 		$this->sessionMapper->update($session);
@@ -413,14 +468,14 @@ class PublicShareControllerTest extends TestCase {
 		return $this->deviceMapper->insert($device);
 	}
 
-	private function createShare(Session $session, array $filters, int $lastposonly = 0, ?string $devicename = null): PublicShare {
+	private function createShare(Session $session, array $filters, int $lastposonly = 0, ?string $devicename = null, int $geofencify = 0): PublicShare {
 		$share = new PublicShare();
 		$share->setSessionId($session->getId());
 		$share->setSessionToken($session->getToken());
 		$share->setSharetoken(md5('share' . $session->getId() . rand()));
 		$share->setFilters(json_encode($filters));
 		$share->setLastposonly($lastposonly);
-		$share->setGeofencify(0);
+		$share->setGeofencify($geofencify);
 		$share->setDevicename($devicename);
 		return $this->publicShareMapper->insert($share);
 	}
