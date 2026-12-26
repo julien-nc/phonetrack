@@ -91,6 +91,11 @@ class PublicShareController extends Controller {
 			$this->tileServerMapper->getTileServersOfUser($session->getUser()),
 			$this->tileServerMapper->getTileServersOfUser(null),
 		);
+		// the tile servers are still needed as entities for the CSP below,
+		// but public visitors don't need to know who owns them
+		foreach ($extraTileServers as $tileServer) {
+			$tileServer->setUserId(null);
+		}
 		$settings = [
 			'maptiler_api_key' => $adminMaptilerApiKey,
 			'proxy_osm' => false,

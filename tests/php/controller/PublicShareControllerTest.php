@@ -395,6 +395,28 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertEquals(Http::STATUS_NOT_FOUND, $response->getStatus());
 	}
 
+	public function testIndexExtraTileServersDoNotIncludeOwnerId(): void {
+		[$session, $device] = $this->createSessionWithDevice('pubshare-tileserver-owner-test');
+		$tileServerMapper = Server::get(TileServerMapper::class);
+		$tileServer = $tileServerMapper->createTileServer(
+			self::USER_1, Application::TILE_SERVER_RASTER, 'secretowner', 'https://tiles.example.org/{z}/{x}/{y}.png', null,
+		);
+		try {
+			$share = $this->createShare($session, []);
+
+			$state = $this->getPublicIndexState($share->getSharetoken());
+
+			$extraTileServers = $state['settings']['extra_tile_servers'];
+			$extra = array_values(array_filter($extraTileServers, fn ($ts) => $ts->getId() === $tileServer->getId()));
+			$this->assertCount(1, $extra);
+			$this->assertNull($extra[0]->getUserId());
+			$this->assertEquals('secretowner', $extra[0]->getName());
+			$this->assertStringNotContainsString(self::USER_1, json_encode($state));
+		} finally {
+			$tileServerMapper->deleteTileserver($tileServer->getId(), self::USER_1);
+		}
+	}
+
 	public function testGetDevicePointsGeofencifySnapsPointsToNearestFenceCenter(): void {
 		$now = time();
 		[$session, $device] = $this->createSessionWithDevice('pubshare-geofencify-test');
