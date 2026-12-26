@@ -1853,16 +1853,20 @@ class OldPageController extends Controller {
 				$resultDevArray = [];
 
 				$firstDeviceTimeSQL = '';
-				if (is_array($firstTime) && array_key_exists($devid, $firstTime)) {
-					$firstDeviceTime = $firstTime[$devid];
-					$firstDeviceTimeSQL = 'timestamp<' . $this->db_quote_escape_string($firstDeviceTime);
-				}
-
-				$lastDeviceTime = 0;
 				$lastDeviceTimeSQL = '';
-				if (is_array($lastTime) && array_key_exists($devid, $lastTime)) {
-					$lastDeviceTime = $lastTime[$devid];
-					$lastDeviceTimeSQL = 'timestamp>' . $this->db_quote_escape_string($lastDeviceTime);
+				// with lastposonly, the visitor's first/last times must be ignored,
+				// otherwise they allow walking back through the whole history
+				if (intval($lastposonly) === 0) {
+					if (is_array($firstTime) && array_key_exists($devid, $firstTime)) {
+						$firstDeviceTime = $firstTime[$devid];
+						$firstDeviceTimeSQL = 'timestamp<' . $this->db_quote_escape_string($firstDeviceTime);
+					}
+
+					$lastDeviceTime = 0;
+					if (is_array($lastTime) && array_key_exists($devid, $lastTime)) {
+						$lastDeviceTime = $lastTime[$devid];
+						$lastDeviceTimeSQL = 'timestamp>' . $this->db_quote_escape_string($lastDeviceTime);
+					}
 				}
 				// build SQL condition for first/last
 				$firstLastSQL = '';

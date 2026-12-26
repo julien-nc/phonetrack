@@ -236,9 +236,40 @@ class PublicShareController extends Controller {
 			return new DataResponse(['before' => [], 'after' => []]);
 		}
 
-		// the share can be configured to only expose the last position of each device
+		// the share can be configured to only expose the last position of each device.
+		// we first find the latest point using the share filters only, then apply the
+		// visitor's requested time range to that single point, otherwise the visitor
+		// could walk back through the whole history by shifting the requested timestamps
 		if ($lastposonly) {
-			$maxPoints = 1;
+			$latest = $this->pointMapper->getDevicePoints(
+				$device->getId(),
+				$filters['timestampmin'] ?? null, $filters['timestampmax'] ?? null, 1,
+				$filters['satellitesmin'] ?? null, $filters['satellitesmax'] ?? null,
+				$filters['altitudemin'] ?? null, $filters['altitudemax'] ?? null,
+				$filters['accuracymin'] ?? null, $filters['accuracymax'] ?? null,
+				$filters['batterylevelmin'] ?? null, $filters['batterylevelmax'] ?? null,
+				$filters['speedmin'] ?? null, $filters['speedmax'] ?? null,
+				$filters['bearingmin'] ?? null, $filters['bearingmax'] ?? null,
+			);
+			$latest = $this->geofencifyResponseData($latest, $device->getId(), $share, false);
+			if (empty($latest)) {
+				return new DataResponse($combine ? ['before' => [], 'after' => []] : []);
+			}
+			$lastTimestamp = $latest[0]->getTimestamp();
+			if ($combine) {
+				// the single exposed point can only end up in one of the two segments
+				$after = $minTimestamp === null || $lastTimestamp > $minTimestamp;
+				$before = !$after && ($maxTimestamp === null || $lastTimestamp < $maxTimestamp);
+				return new DataResponse([
+					'before' => $before ? $latest : [],
+					'after' => $after ? $latest : [],
+				]);
+			}
+			if (($minTimestamp !== null && $lastTimestamp <= $minTimestamp)
+				|| ($maxTimestamp !== null && $lastTimestamp >= $maxTimestamp)) {
+				return new DataResponse([]);
+			}
+			return new DataResponse($latest);
 		}
 
 		$data = $combine

@@ -150,6 +150,48 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertEquals([$lastTs], $timestamps);
 	}
 
+	public function testGetDevicePointsLastPosOnlyDoesNotAllowWalkingBackHistory(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-lastposonly-walkback-test');
+		$ts1 = $now - 5 * 3600;
+		$ts2 = $now - 60;
+		$lastTs = $now - 30;
+		$this->pointMapper->addPoint($device->getId(), 47.5, -2.9, $ts1, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 47.6, -2.8, $ts2, useragent: 'test');
+		$this->pointMapper->addPoint($device->getId(), 47.7, -2.7, $lastTs, useragent: 'test');
+
+		$share = $this->createShare($session, [], lastposonly: 1);
+
+		// the visitor must not be able to walk back through the history
+		// by asking for points older than the last position
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId(), maxTimestamp: $lastTs - 1);
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$this->assertEquals([], $response->getData());
+
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId(), maxTimestamp: $ts2);
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$this->assertEquals([], $response->getData());
+
+		// same in combine mode, the point before the last one must not be exposed either
+		$response = $this->publicShareController->getDevicePoints(
+			$share->getSharetoken(), $device->getId(),
+			maxTimestamp: $lastTs - 1, combine: true,
+		);
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$data = $response->getData();
+		$this->assertEquals([], $data['before']);
+		$afterTimestamps = array_map(fn ($point) => $point->getTimestamp(), $data['after']);
+		$this->assertEquals([$lastTs], $afterTimestamps);
+
+		// if the visitor already has the last position, there is nothing more to expose
+		$response = $this->publicShareController->getDevicePoints(
+			$share->getSharetoken(), $device->getId(),
+			minTimestamp: $lastTs, maxTimestamp: $ts1, combine: true,
+		);
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$this->assertEquals(['before' => [], 'after' => []], $response->getData());
+	}
+
 	public function testGetDevicePointsWithZeroMaxPointsReturnsPoints(): void {
 		$now = time();
 		[$session, $device] = $this->createSessionWithDevice('pubshare-zero-maxpoints-test');
