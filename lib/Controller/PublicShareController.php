@@ -321,4 +321,3 @@ class PublicShareController extends Controller {
 		return $data;
 	}
 }
-

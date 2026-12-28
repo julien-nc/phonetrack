@@ -11,7 +11,6 @@ declare(strict_types=1);
 namespace OCA\PhoneTrack\Db;
 
 use OCP\AppFramework\Db\DoesNotExistException;
-use OCP\AppFramework\Db\Entity;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
 use OCP\AppFramework\Db\QBMapper;
 use OCP\DB\Exception;
@@ -80,7 +79,7 @@ class TileServerMapper extends QBMapper {
 
 	/**
 	 * @param string|null $userId
-	 * @return array|Entity[]
+	 * @return TileServer[]
 	 * @throws Exception
 	 */
 	public function getTileServersOfUser(?string $userId): array {
