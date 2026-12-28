@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 1.9.1 – 2026-12-28
+
+### Fixed
+
+- Enforce the "Show this device only" restriction on the new public share page: a share restricted to one device showed every device of the session to anyone with the link and the points of any device could be fetched by changing the device id in the URL; the initial state is now filtered to the restricted device and the points endpoint answers 404 for any other device, and geofences, proximity alerts (including their webhook URLs and email recipients) as well as device name tokens are no longer sent to public visitors (reported by Michael Stewart) @julien-nc
+- Prevent walking back through the history of "Show last positions only" shares: the option was enforced by clamping the number of returned points to 1, but the visitor-controlled time range still allowed fetching older points one by one on both the new and the legacy public page; the latest point is now found using the share's own filters only and the visitor's requested time range is then applied to that single point (reported by Michael Stewart) @julien-nc
+- Apply the "Simplify positions to nearest geofencing zone center" option on the new public share page and the legacy public points endpoint: the flag was saved with the share but never read there, so exact coordinates were returned; the points of a geofencified share are now replaced by the center of the nearest geofence containing them, points outside every geofence are dropped and the per-point details that no longer match the snapped position (accuracy, altitude, battery level, speed, bearing) are dropped as well (reported by Michael Stewart) @julien-nc
+- Do not expose the share owner's user id on public share pages: it was included in the extra tile servers initial state while public visitors have no use for it (reported by Michael Stewart) @julien-nc
+
 ## 1.9.0 – 2026-12-23
 
 ### Added
