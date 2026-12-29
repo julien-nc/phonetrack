@@ -2570,6 +2570,27 @@ class OldPageControllerTest extends TestCase {
 		$this->assertEquals(6, $resp->getData()['done']);
 	}
 
+	public function testSaveOptionValueRejectsInvalidKeysAndValues(): void {
+		// non-scalar value
+		$resp = $this->utilsController->saveOptionValue(['junk' => ['array']]);
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
+
+		// too long value
+		$resp = $this->utilsController->saveOptionValue(['junk' => str_repeat('a', 5000)]);
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
+
+		// too long key
+		$resp = $this->utilsController->saveOptionValue([str_repeat('k', 100) => 'v']);
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
+
+		// valid values are stored
+		$resp = $this->utilsController->saveOptionValue(['validkey' => 'value', 'boolkey' => true]);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		$this->assertEquals('value', $this->utilsController->getOptionsValues()->getData()['values']['validkey']);
+		$this->assertEquals('true', $this->utilsController->getOptionsValues()->getData()['values']['boolkey']);
+		$this->utilsController->deleteOptionsValues();
+	}
+
 	public function testDeviceQuotaBlocksDeviceCreationFromLogging(): void {
 		$this->appConfig->setValueInt(Application::APP_ID, 'maxDevicesPerSession', 2, lazy: true);
 		try {

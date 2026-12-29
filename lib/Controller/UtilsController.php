@@ -137,15 +137,58 @@ class UtilsController extends Controller {
 		return new DataResponse(['done' => 1]);
 	}
 
+	private const MAX_OPTION_KEY_COUNT = 300;
+	private const MAX_OPTION_KEY_LENGTH = 64;
+	private const MAX_OPTION_VALUE_LENGTH = 4096;
+
+	/**
+	 * Option keys and values come from the clients, they are stored as is
+	 * in the preferences and loaded on every page load: keep them scalar,
+	 * short and limited in number.
+	 * @return string|null null when the key or value must be rejected
+	 */
+	private function sanitizeOption(string $key, mixed $value): ?string {
+		if ($key === '' || strlen($key) > self::MAX_OPTION_KEY_LENGTH) {
+			return null;
+		}
+		if (is_bool($value)) {
+			$value = $value ? 'true' : 'false';
+		}
+		if (!is_string($value) && !is_int($value) && !is_float($value)) {
+			return null;
+		}
+		$value = (string)$value;
+		if (strlen($value) > self::MAX_OPTION_VALUE_LENGTH) {
+			return null;
+		}
+		return $value;
+	}
+
+	private function canStoreOptionKey(string $key): bool {
+		$keys = $this->config->getUserKeys($this->userId, Application::APP_ID);
+		if (in_array($key, $keys, true)) {
+			return true;
+		}
+		return count($keys) < self::MAX_OPTION_KEY_COUNT;
+	}
+
 	/**
 	 * Save options values to the DB for current user
 	 */
 	#[NoAdminRequired]
-	public function saveOptionValue($options) {
+	public function saveOptionValue(array $options) {
+		if (count($options) > self::MAX_OPTION_KEY_COUNT) {
+			return new DataResponse(['error' => 'too_many_options'], Http::STATUS_BAD_REQUEST);
+		}
+		$cleanOptions = [];
 		foreach ($options as $key => $value) {
-			if (is_bool($value)) {
-				$value = $value ? 'true' : 'false';
+			$cleanValue = $this->sanitizeOption((string)$key, $value);
+			if ($cleanValue === null || !$this->canStoreOptionKey((string)$key)) {
+				return new DataResponse(['error' => 'invalid_option'], Http::STATUS_BAD_REQUEST);
 			}
+			$cleanOptions[(string)$key] = $cleanValue;
+		}
+		foreach ($cleanOptions as $key => $value) {
 			$this->config->setUserValue($this->userId, Application::APP_ID, $key, $value);
 		}
 		return new DataResponse(['done' => true]);
@@ -156,10 +199,21 @@ class UtilsController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function saveOptionValues(array $values): DataResponse {
+		if (count($values) > self::MAX_OPTION_KEY_COUNT) {
+			return new DataResponse(['error' => 'too_many_options'], Http::STATUS_BAD_REQUEST);
+		}
+		$cleanValues = [];
 		foreach ($values as $key => $value) {
-			if (is_bool($value)) {
+			if ($value === true || $value === false) {
 				$value = $value ? '1' : '0';
 			}
+			$cleanValue = $this->sanitizeOption((string)$key, $value);
+			if ($cleanValue === null || !$this->canStoreOptionKey((string)$key)) {
+				return new DataResponse(['error' => 'invalid_option'], Http::STATUS_BAD_REQUEST);
+			}
+			$cleanValues[(string)$key] = $cleanValue;
+		}
+		foreach ($cleanValues as $key => $value) {
 			if ($key === 'maptiler_api_key' && $value !== '') {
 				$this->toolsService->setEncryptedUserValue($this->userId, $key, $value);
 			} else {
