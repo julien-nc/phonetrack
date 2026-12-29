@@ -21,6 +21,7 @@ use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\ShareMapper;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
+use OCA\PhoneTrack\Service\WebhookService;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IDBConnection;
@@ -89,6 +90,7 @@ class LogControllerTest extends TestCase {
 			$this->createMock(IDBConnection::class),
 			$this->createMock(IMailer::class),
 			$this->createMock(IURLGenerator::class),
+			$this->createMock(WebhookService::class),
 			'testuser',
 		);
 

@@ -26,6 +26,7 @@ use OCA\PhoneTrack\Db\TileServerMapper;
 use OCA\PhoneTrack\Service\MapService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
+use OCA\PhoneTrack\Service\WebhookService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -843,6 +844,10 @@ class PageController extends Controller {
 		?string $urlenter, ?string $urlleave, int $urlenterpost, int $urlleavepost,
 		int $sendemail, ?string $emailaddr, int $sendnotif,
 	): DataResponse {
+		if (($urlenter !== null && $urlenter !== '' && !WebhookService::isValidUrl($urlenter))
+			|| ($urlleave !== null && $urlleave !== '' && !WebhookService::isValidUrl($urlleave))) {
+			return new DataResponse(['error' => 'invalid_url'], Http::STATUS_BAD_REQUEST);
+		}
 		// check if session exists
 		try {
 			$session = $this->sessionMapper->getUserSessionById($this->userId, $sessionId);
@@ -877,6 +882,10 @@ class PageController extends Controller {
 		?string $urlenter = null, ?string $urlleave = null, ?int $urlenterpost = null, ?int $urlleavepost = null,
 		?int $sendemail = null, ?string $emailaddr = null, ?int $sendnotif = null,
 	): DataResponse {
+		if (($urlenter !== null && $urlenter !== '' && !WebhookService::isValidUrl($urlenter))
+			|| ($urlleave !== null && $urlleave !== '' && !WebhookService::isValidUrl($urlleave))) {
+			return new DataResponse(['error' => 'invalid_url'], Http::STATUS_BAD_REQUEST);
+		}
 		// check if session exists
 		try {
 			$session = $this->sessionMapper->getUserSessionById($this->userId, $sessionId);
@@ -961,6 +970,10 @@ class PageController extends Controller {
 		?string $urlclose, ?string $urlfar, int $urlclosepost, int $urlfarpost,
 		int $sendemail, ?string $emailaddr, int $sendnotif,
 	): DataResponse {
+		if (($urlclose !== null && $urlclose !== '' && !WebhookService::isValidUrl($urlclose))
+			|| ($urlfar !== null && $urlfar !== '' && !WebhookService::isValidUrl($urlfar))) {
+			return new DataResponse(['error' => 'invalid_url'], Http::STATUS_BAD_REQUEST);
+		}
 		// check if session exists
 		try {
 			$session1 = $this->sessionMapper->getUserSessionById($this->userId, $sessionId1);
@@ -995,6 +1008,10 @@ class PageController extends Controller {
 		?string $urlclose = null, ?string $urlfar = null, ?int $urlclosepost = null, ?int $urlfarpost = null,
 		?int $sendemail = null, ?string $emailaddr = null, ?int $sendnotif = null,
 	): DataResponse {
+		if (($urlclose !== null && $urlclose !== '' && !WebhookService::isValidUrl($urlclose))
+			|| ($urlfar !== null && $urlfar !== '' && !WebhookService::isValidUrl($urlfar))) {
+			return new DataResponse(['error' => 'invalid_url'], Http::STATUS_BAD_REQUEST);
+		}
 		// check if session exists
 		try {
 			$session1 = $this->sessionMapper->getUserSessionById($this->userId, $sessionId1);

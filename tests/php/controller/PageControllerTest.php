@@ -22,6 +22,7 @@ use OCA\PhoneTrack\Service\MapService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
+use OCA\PhoneTrack\Service\WebhookService;
 use OCP\Activity\IManager as IActivityManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
@@ -551,6 +552,7 @@ class PageControllerTest extends TestCase {
 			Server::get(IDBConnection::class),
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
+			Server::get(WebhookService::class),
 			self::USER_1,
 		);
 
@@ -704,6 +706,28 @@ class PageControllerTest extends TestCase {
 		foreach ($sessions as $session) {
 			$this->sessionService->deleteSession($session);
 		}
+	}
+
+	public function testCreateGeofenceRejectsInvalidWebhookUrl(): void {
+		$session = $this->pageController->createSession('geofence-url')->getData();
+		$device = $this->pageController->addDeviceReservation($session['id'], 'geofence-url-device')->getData();
+
+		$resp = $this->pageController->createGeofence(
+			$session['id'], $device['id'], 'fence',
+			1.0, 2.0, 3.0, 4.0,
+			'file:///etc/passwd', null, 0, 0,
+			0, '', 0,
+		);
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
+		$this->assertEquals(['error' => 'invalid_url'], $resp->getData());
+
+		$resp = $this->pageController->updateGeofence(
+			$session['id'], $device['id'], 9999,
+			null, null, null, null, null,
+			'ftp://example.com/hook', null, null, null,
+			null, null, null,
+		);
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
 	}
 
 	public function testUpdateGeofenceSendnotifIsIndependentFromSendemail(): void {

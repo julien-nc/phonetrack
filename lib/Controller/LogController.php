@@ -25,6 +25,7 @@ use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\ShareMapper;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
+use OCA\PhoneTrack\Service\WebhookService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -73,6 +74,7 @@ class LogController extends Controller {
 		private IDBConnection $db,
 		private IMailer $mailer,
 		private IURLGenerator $url,
+		private WebhookService $webhookService,
 		private ?string $userId,
 	) {
 		parent::__construct($AppName, $request);
@@ -261,42 +263,14 @@ class LogController extends Controller {
 				}
 			}
 			$urlclose = $proxim->getUrlclose() ?? '';
-			if (str_starts_with($urlclose, 'http')) {
-				set_error_handler(
-					function ($severity, $message, $file, $line) {
-						throw new Exception($message);
-					}
-				);
+			if ($urlclose !== '' && WebhookService::isValidUrl($urlclose)) {
 				// GET
 				if ($proxim->getUrlclosepost() === 0) {
-					try {
-						$xml = file_get_contents($urlclose);
-					} catch (Exception $e) {
-						$this->logger->warning('Error during PhoneTrack proxim URL query', ['exception' => $e]);
-					}
+					$this->webhookService->sendRequest($urlclose);
 				} else {
 					// POST
-					try {
-						$parts = parse_url($urlclose);
-						/** @var array $data */
-						parse_str($parts['query'] ?? '', $data);
-
-						$url = ($parts['scheme'] ?? '') . '://' . ($parts['host'] ?? '') . ($parts['path'] ?? '');
-
-						$options = [
-							'http' => [
-								'header' => "Content-type: application/x-www-form-urlencoded\r\n",
-								'method' => 'POST',
-								'content' => http_build_query($data),
-							]
-						];
-						$context = stream_context_create($options);
-						$result = file_get_contents($url, false, $context);
-					} catch (Exception $e) {
-						$this->logger->warning('Error during PhoneTrack proxim POST URL query', ['exception' => $e]);
-					}
+					$this->webhookService->sendRequest($urlclose, true);
 				}
-				restore_error_handler();
 			}
 		} elseif ($proxim->getHighlimit() !== 0 && $prevDist <= $proxim->getHighlimit() && $currDist > $proxim->getHighlimit()) {
 			// devices are now far !
@@ -400,41 +374,14 @@ class LogController extends Controller {
 				}
 			}
 			$urlfar = $proxim->getUrlfar() ?? '';
-			if (str_starts_with($urlfar, 'http')) {
-				set_error_handler(
-					function ($severity, $message, $file, $line) {
-						throw new Exception($message);
-					}
-				);
+			if ($urlfar !== '' && WebhookService::isValidUrl($urlfar)) {
 				// GET
 				if ($proxim->getUrlfarpost() === 0) {
-					try {
-						$xml = file_get_contents($urlfar);
-					} catch (Exception $e) {
-						$this->logger->warning('Error during PhoneTrack proxim URL query', ['exception' => $e]);
-					}
+					$this->webhookService->sendRequest($urlfar);
 				} else {
 					// POST
-					try {
-						$parts = parse_url($urlfar);
-						parse_str($parts['query'] ?? '', $data);
-
-						$url = ($parts['scheme'] ?? '') . '://' . ($parts['host'] ?? '') . ($parts['path'] ?? '');
-
-						$options = [
-							'http' => [
-								'header' => "Content-type: application/x-www-form-urlencoded\r\n",
-								'method' => 'POST',
-								'content' => http_build_query($data),
-							]
-						];
-						$context = stream_context_create($options);
-						$result = file_get_contents($url, false, $context);
-					} catch (Exception $e) {
-						$this->logger->warning('Error during PhoneTrack proxim POST URL query', ['exception' => $e]);
-					}
+					$this->webhookService->sendRequest($urlfar, true);
 				}
-				restore_error_handler();
 			}
 		}
 	}
@@ -570,43 +517,15 @@ class LogController extends Controller {
 				}
 				// Handle fence enter webhook (if defined)
 				$urlenter = $fence->getUrlenter() ?? '';
-				if (str_starts_with($urlenter, 'http')) {
+				if ($urlenter !== '' && WebhookService::isValidUrl($urlenter)) {
 					// GET
-					$urlenter = str_replace(['%loc'], sprintf('%f:%f', $lat, $lon), $urlenter);
-					set_error_handler(
-						function ($severity, $message, $file, $line) {
-							throw new Exception($message);
-						}
-					);
 					if ($fence->getUrlenterpost() === 0) {
-						try {
-							$xml = file_get_contents($urlenter);
-						} catch (Exception $e) {
-							$this->logger->warning('Error during PhoneTrack geofence URL query', ['exception' => $e]);
-						}
+						$urlenter = str_replace(['%loc'], sprintf('%f:%f', $lat, $lon), $urlenter);
+						$this->webhookService->sendRequest($urlenter);
 					} else {
 						// POST
-						try {
-							$parts = parse_url($urlenter);
-							/** @var array $data */
-							parse_str($parts['query'] ?? '', $data);
-
-							$url = ($parts['scheme'] ?? '') . '://' . ($parts['host'] ?? '') . ($parts['path'] ?? '');
-
-							$options = [
-								'http' => [
-									'header' => "Content-type: application/x-www-form-urlencoded\r\n",
-									'method' => 'POST',
-									'content' => http_build_query($data)
-								]
-							];
-							$context = stream_context_create($options);
-							$result = file_get_contents($url, false, $context);
-						} catch (Exception $e) {
-							$this->logger->warning('Error during PhoneTrack geofence POST URL query', ['exception' => $e]);
-						}
+						$this->webhookService->sendRequest($urlenter, true);
 					}
-					restore_error_handler();
 				}
 			}
 		} // previous point in fence
@@ -701,42 +620,15 @@ class LogController extends Controller {
 				}
 				// Handle fence leave/exit webhook (if defined)
 				$urlleave = $fence->getUrlleave() ?? '';
-				if (str_starts_with($urlleave, 'http')) {
-					set_error_handler(
-						function ($severity, $message, $file, $line) {
-							throw new Exception($message);
-						}
-					);
+				if ($urlleave !== '' && WebhookService::isValidUrl($urlleave)) {
 					// GET
 					if ($fence->getUrlleavepost() === 0) {
 						$urlleave = str_replace(['%loc'], sprintf('%f:%f', $lat, $lon), $urlleave);
-						try {
-							$xml = file_get_contents($urlleave);
-						} catch (Exception $e) {
-							$this->logger->warning('Error during PhoneTrack geofence URL query', ['exception' => $e]);
-						}
+						$this->webhookService->sendRequest($urlleave);
 					} else {
 						// POST
-						try {
-							$parts = parse_url($urlleave);
-							parse_str($parts['query'] ?? '', $data);
-
-							$url = ($parts['scheme'] ?? '') . '://' . ($parts['host'] ?? '') . ($parts['path'] ?? '');
-
-							$options = [
-								'http' => [
-									'header' => "Content-type: application/x-www-form-urlencoded\r\n",
-									'method' => 'POST',
-									'content' => http_build_query($data)
-								]
-							];
-							$context = stream_context_create($options);
-							$result = file_get_contents($url, false, $context);
-						} catch (Exception $e) {
-							$this->logger->warning('Error during PhoneTrack geofence POST URL query', ['exception' => $e]);
-						}
+						$this->webhookService->sendRequest($urlleave, true);
 					}
-					restore_error_handler();
 				}
 			}
 		}

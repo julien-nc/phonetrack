@@ -23,6 +23,7 @@ use OCA\PhoneTrack\Service\ImportGpxService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
+use OCA\PhoneTrack\Service\WebhookService;
 use OCP\Activity\IManager as IActivityManager;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
@@ -224,6 +225,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IDBConnection::class),
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
+			Server::get(WebhookService::class),
 			'test'
 		);
 
@@ -247,6 +249,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IDBConnection::class),
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
+			Server::get(WebhookService::class),
 			'test2'
 		);
 
@@ -2508,6 +2511,20 @@ class OldPageControllerTest extends TestCase {
 			}
 			$this->pageController->deleteSession($token);
 		}
+	}
+
+	public function testAddGeofenceRejectsInvalidWebhookUrl(): void {
+		$resp = $this->pageController->addGeofence(
+			'sometoken', 1, 'fence', 1, 2, 3, 4,
+			'file:///etc/passwd', '', 0, 0, 0, '', 0
+		);
+		$this->assertEquals(5, $resp->getData()['done']);
+
+		$resp = $this->pageController->addProxim(
+			'sometoken', 1, 'sometoken2', 'dev', 10, 20,
+			'javascript:alert(1)', '', 0, 0, 0, '', 0
+		);
+		$this->assertEquals(5, $resp->getData()['done']);
 	}
 
 	public function testTrackDoesNotReturnSessionsOfOtherUsers(): void {

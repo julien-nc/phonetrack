@@ -15,6 +15,7 @@ use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Service\LeafletService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
+use OCA\PhoneTrack\Service\WebhookService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
@@ -3192,7 +3193,10 @@ class OldPageController extends Controller {
 		$urlenter, $urlleave, $urlenterpost, $urlleavepost, $sendemail, $emailaddr, $sendnotif) {
 		$ok = 0;
 		$fenceid = null;
-		if ($this->sessionExists($token, $this->userId) && $this->deviceExists((int)$device, $token)) {
+		if (($urlenter !== '' && !WebhookService::isValidUrl((string)$urlenter))
+			|| ($urlleave !== '' && !WebhookService::isValidUrl((string)$urlleave))) {
+			$ok = 5;
+		} elseif ($this->sessionExists($token, $this->userId) && $this->deviceExists((int)$device, $token)) {
 			// check there is no fence with this name already
 			$sqlchk = '
 				SELECT name
@@ -3295,7 +3299,10 @@ class OldPageController extends Controller {
 		$ok = 0;
 		$proximid = null;
 		$targetDeviceId = null;
-		if ($this->sessionExists($token, $this->userId) && $this->deviceExists((int)$device, $token)) {
+		if (($urlclose !== '' && !WebhookService::isValidUrl((string)$urlclose))
+			|| ($urlfar !== '' && !WebhookService::isValidUrl((string)$urlfar))) {
+			$ok = 5;
+		} elseif ($this->sessionExists($token, $this->userId) && $this->deviceExists((int)$device, $token)) {
 			// check if target session id is owned by current user or if it's shared with him/her
 			$targetSessionToken = null;
 			$ownsTargetSession = $this->sessionExists($sid, $this->userId);
