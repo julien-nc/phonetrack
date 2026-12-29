@@ -408,11 +408,11 @@ class SessionService {
 		}
 
 		if ($filePossible) {
-			// check if session exists
+			// check if session exists and is owned by this user
 			$sessionToken = null;
 			$sessionId = null;
 			try {
-				$dbSession = $this->sessionMapper->findByToken($token);
+				$dbSession = $this->sessionMapper->findByToken($token, $userId);
 				$sessionToken = $token;
 				$sessionId = $dbSession->getId();
 			} catch (DoesNotExistException $e) {

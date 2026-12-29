@@ -2536,4 +2536,32 @@ class OldPageControllerTest extends TestCase {
 		$this->assertGreaterThan(0, count($data['sessions'][$token]));
 	}
 
+	public function testExportDoesNotExportSessionsOfOtherUsers(): void {
+		$resp = $this->pageController->createSession('sessionExportForeign');
+		$data = $resp->getData();
+		$token = $data['token'];
+		$this->testSessionToken = $token;
+
+		$timestamp = (new \DateTime())->getTimestamp();
+		$resp = $this->logController->addPoint(
+			$token, 'dev1', 45.5, 3.4, 111, $timestamp, 100, 80, 12, 'test', 2, 180
+		);
+		$this->assertEquals(1, $resp->getData()['done']);
+
+		// a user who is not the owner must not be able to export the session,
+		// even with the session token
+		$resp = $this->pageController2->export('foreignExport', $token, '/foreignExport.gpx');
+		$data = $resp->getData();
+		$this->assertEquals(false, $data['done']);
+		$userFolder2 = Server::get(IRootFolder::class)->getUserFolder('test2');
+		$this->assertFalse($userFolder2->nodeExists('/foreignExport.gpx'));
+
+		// the owner still can
+		$resp = $this->pageController->export('ownExport', $token, '/ownExport.gpx');
+		$this->assertEquals(true, $resp->getData()['done']);
+		$userFolder = Server::get(IRootFolder::class)->getUserFolder('test');
+		$this->assertTrue($userFolder->nodeExists('/ownExport.gpx'));
+		$userFolder->get('/ownExport.gpx')->delete();
+	}
+
 }
