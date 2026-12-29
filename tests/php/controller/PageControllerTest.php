@@ -853,7 +853,7 @@ class PageControllerTest extends TestCase {
 		$device1 = $this->pageController->addDeviceReservation($session['id'], 'proxim-device-1')->getData();
 		$device2 = $this->pageController->addDeviceReservation($session['id'], 'proxim-device-2')->getData();
 		$proxim = $this->pageController->createProxim(
-			$session['id'], $device1['id'], $session['id'], $device2['id'],
+			$session['id'], $device1->getId(), $session['id'], $device2->getId(),
 			10, 20,
 			'https://example.com/close', null, 0, 0,
 			0, '', 0,
@@ -862,7 +862,7 @@ class PageControllerTest extends TestCase {
 
 		// updating sendemail only must not change sendnotif
 		$proxim = $this->pageController->updateProxim(
-			$session['id'], $device1['id'], $proxim['id'],
+			$session['id'], $device1->getId(), $proxim['id'],
 			null, null, null, null,
 			null, null, null, null,
 			1, 'someone@example.com', null,

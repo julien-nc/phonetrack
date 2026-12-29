@@ -751,6 +751,11 @@ class OldPageControllerTest extends TestCase {
 		$this->testSessionToken = $token;
 		$done = $data['done'];
 
+		// sessions are not public by default anymore, make it public
+		// for the publicWebLogTrack part of this test
+		$resp = $this->pageController->setSessionPublic($token, 1);
+		$this->assertEquals(1, $resp->getData()['done']);
+
 		$this->assertEquals($done, 1);
 
 		$resp = $this->pageController->createSession('otherSession');
@@ -761,6 +766,11 @@ class OldPageControllerTest extends TestCase {
 		$done = $data['done'];
 
 		$this->assertEquals($done, 1);
+
+		// sessions are not public by default anymore, make it public
+		// for the public tracking part of this test
+		$resp = $this->pageController->setSessionPublic($token2, 1);
+		$this->assertEquals(1, $resp->getData()['done']);
 
 		// AUTO EXPORT and AUTO PURGE
 		$resp = $this->pageController->setSessionAutoExport($token, 'monthly');
