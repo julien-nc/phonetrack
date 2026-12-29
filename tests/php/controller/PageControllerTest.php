@@ -30,6 +30,7 @@ use OCP\AppFramework\Http\IOutput;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
+use OCP\ICacheFactory;
 use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IL10N;
@@ -553,6 +554,7 @@ class PageControllerTest extends TestCase {
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
 			Server::get(WebhookService::class),
+			Server::get(ICacheFactory::class),
 			self::USER_1,
 		);
 

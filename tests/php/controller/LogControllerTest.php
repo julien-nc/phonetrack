@@ -23,6 +23,7 @@ use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
 use OCA\PhoneTrack\Service\WebhookService;
 use OCP\IAppConfig;
+use OCP\ICacheFactory;
 use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IL10N;
@@ -91,6 +92,7 @@ class LogControllerTest extends TestCase {
 			$this->createMock(IMailer::class),
 			$this->createMock(IURLGenerator::class),
 			$this->createMock(WebhookService::class),
+			$this->createMock(ICacheFactory::class),
 			'testuser',
 		);
 

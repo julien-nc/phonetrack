@@ -37,6 +37,8 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IAppConfig;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IL10N;
@@ -53,6 +55,14 @@ class LogController extends Controller {
 
 	private const DEFAULT_DEVICE_NAMES = ['yourname', 'devicename', 'name'];
 	public const LOG_OWNTRACKS = 'Owntracks';
+
+	/**
+	 * Minimum delay between two e-mail batches of the same alert, so a
+	 * logging device cannot turn an alert into a mail flood.
+	 */
+	private const EMAIL_THROTTLE_SECONDS = 900;
+
+	private ICache $mailThrottleCache;
 
 	public function __construct(
 		string $AppName,
@@ -75,9 +85,23 @@ class LogController extends Controller {
 		private IMailer $mailer,
 		private IURLGenerator $url,
 		private WebhookService $webhookService,
+		ICacheFactory $cacheFactory,
 		private ?string $userId,
 	) {
 		parent::__construct($AppName, $request);
+		$this->mailThrottleCache = $cacheFactory->createLocal('phonetrack_alerts');
+	}
+
+	/**
+	 * One e-mail batch per alert and interval.
+	 */
+	private function canSendAlertEmail(string $type, int $alertId): bool {
+		$key = $type . '-mail-' . $alertId;
+		if ($this->mailThrottleCache->get($key) === true) {
+			return false;
+		}
+		$this->mailThrottleCache->set($key, true, self::EMAIL_THROTTLE_SECONDS);
+		return true;
 	}
 
 	/**
@@ -221,7 +245,7 @@ class LogController extends Controller {
 				}
 			}
 
-			if ($proxim->getSendemail() !== 0) {
+			if ($proxim->getSendemail() !== 0 && $this->canSendAlertEmail('proxim', $proximId)) {
 
 				$user = $this->userManager->get($userid);
 				$userEmail = $user->getEMailAddress();
@@ -333,7 +357,7 @@ class LogController extends Controller {
 				}
 			}
 
-			if ($proxim->getSendemail() !== 0) {
+			if ($proxim->getSendemail() !== 0 && $this->canSendAlertEmail('proxim', $proximId)) {
 
 				$user = $this->userManager->get($userid);
 				$userEmail = $user->getEMailAddress();
@@ -482,7 +506,7 @@ class LogController extends Controller {
 				}
 
 				// EMAIL
-				if ($fence->getSendemail() !== 0) {
+				if ($fence->getSendemail() !== 0 && $this->canSendAlertEmail('geofence', $fence->getId())) {
 					$emailAddrArray = explode(',', $emailaddr);
 					if (
 						(count($emailAddrArray) === 1 && $emailAddrArray[0] === '')
@@ -585,7 +609,7 @@ class LogController extends Controller {
 				}
 
 				// EMAIL
-				if ($fence->getSendemail() !== 0) {
+				if ($fence->getSendemail() !== 0 && $this->canSendAlertEmail('geofence', $fence->getId())) {
 					$emailAddrArray = explode(',', $emailaddr);
 					if (
 						(count($emailAddrArray) === 1 && $emailAddrArray[0] === '')

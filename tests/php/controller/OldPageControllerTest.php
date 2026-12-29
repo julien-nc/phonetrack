@@ -29,6 +29,7 @@ use OCP\App\IAppManager;
 use OCP\AppFramework\Http;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
+use OCP\ICacheFactory;
 use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IL10N;
@@ -226,6 +227,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
 			Server::get(WebhookService::class),
+			Server::get(ICacheFactory::class),
 			'test'
 		);
 
@@ -250,6 +252,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
 			Server::get(WebhookService::class),
+			Server::get(ICacheFactory::class),
 			'test2'
 		);
 
@@ -2525,6 +2528,14 @@ class OldPageControllerTest extends TestCase {
 			'javascript:alert(1)', '', 0, 0, 0, '', 0
 		);
 		$this->assertEquals(5, $resp->getData()['done']);
+	}
+
+	public function testAddGeofenceRejectsInvalidEmailList(): void {
+		$resp = $this->pageController->addGeofence(
+			'sometoken', 1, 'fence', 1, 2, 3, 4,
+			'https://example.com/hook', '', 0, 0, 1, 'not-an-email', 0
+		);
+		$this->assertEquals(6, $resp->getData()['done']);
 	}
 
 	public function testTrackDoesNotReturnSessionsOfOtherUsers(): void {

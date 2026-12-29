@@ -3196,6 +3196,8 @@ class OldPageController extends Controller {
 		if (($urlenter !== '' && !WebhookService::isValidUrl((string)$urlenter))
 			|| ($urlleave !== '' && !WebhookService::isValidUrl((string)$urlleave))) {
 			$ok = 5;
+		} elseif (!ToolsService::isValidEmailList((string)$emailaddr)) {
+			$ok = 6;
 		} elseif ($this->sessionExists($token, $this->userId) && $this->deviceExists((int)$device, $token)) {
 			// check there is no fence with this name already
 			$sqlchk = '
@@ -3302,6 +3304,8 @@ class OldPageController extends Controller {
 		if (($urlclose !== '' && !WebhookService::isValidUrl((string)$urlclose))
 			|| ($urlfar !== '' && !WebhookService::isValidUrl((string)$urlfar))) {
 			$ok = 5;
+		} elseif (!ToolsService::isValidEmailList((string)$emailaddr)) {
+			$ok = 6;
 		} elseif ($this->sessionExists($token, $this->userId) && $this->deviceExists((int)$device, $token)) {
 			// check if target session id is owned by current user or if it's shared with him/her
 			$targetSessionToken = null;

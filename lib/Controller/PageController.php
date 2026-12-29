@@ -848,6 +848,9 @@ class PageController extends Controller {
 			|| ($urlleave !== null && $urlleave !== '' && !WebhookService::isValidUrl($urlleave))) {
 			return new DataResponse(['error' => 'invalid_url'], Http::STATUS_BAD_REQUEST);
 		}
+		if (!ToolsService::isValidEmailList($emailaddr)) {
+			return new DataResponse(['error' => 'invalid_email'], Http::STATUS_BAD_REQUEST);
+		}
 		// check if session exists
 		try {
 			$session = $this->sessionMapper->getUserSessionById($this->userId, $sessionId);
@@ -885,6 +888,9 @@ class PageController extends Controller {
 		if (($urlenter !== null && $urlenter !== '' && !WebhookService::isValidUrl($urlenter))
 			|| ($urlleave !== null && $urlleave !== '' && !WebhookService::isValidUrl($urlleave))) {
 			return new DataResponse(['error' => 'invalid_url'], Http::STATUS_BAD_REQUEST);
+		}
+		if (!ToolsService::isValidEmailList($emailaddr)) {
+			return new DataResponse(['error' => 'invalid_email'], Http::STATUS_BAD_REQUEST);
 		}
 		// check if session exists
 		try {
@@ -974,6 +980,9 @@ class PageController extends Controller {
 			|| ($urlfar !== null && $urlfar !== '' && !WebhookService::isValidUrl($urlfar))) {
 			return new DataResponse(['error' => 'invalid_url'], Http::STATUS_BAD_REQUEST);
 		}
+		if (!ToolsService::isValidEmailList($emailaddr)) {
+			return new DataResponse(['error' => 'invalid_email'], Http::STATUS_BAD_REQUEST);
+		}
 		// check if session exists
 		try {
 			$session1 = $this->sessionMapper->getUserSessionById($this->userId, $sessionId1);
@@ -1011,6 +1020,9 @@ class PageController extends Controller {
 		if (($urlclose !== null && $urlclose !== '' && !WebhookService::isValidUrl($urlclose))
 			|| ($urlfar !== null && $urlfar !== '' && !WebhookService::isValidUrl($urlfar))) {
 			return new DataResponse(['error' => 'invalid_url'], Http::STATUS_BAD_REQUEST);
+		}
+		if (!ToolsService::isValidEmailList($emailaddr)) {
+			return new DataResponse(['error' => 'invalid_email'], Http::STATUS_BAD_REQUEST);
 		}
 		// check if session exists
 		try {

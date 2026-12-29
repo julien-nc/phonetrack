@@ -111,6 +111,29 @@ class ToolsService {
 		return $filters;
 	}
 
+	/**
+	 * Alert e-mail recipients are a comma-separated list of addresses.
+	 * The list is capped so an alert cannot turn the instance into a
+	 * mass-mailing tool, and every address must be valid.
+	 */
+	public const MAX_ALERT_EMAIL_RECIPIENTS = 3;
+
+	public static function isValidEmailList(?string $emailList): bool {
+		if ($emailList === null || $emailList === '') {
+			return true;
+		}
+		$addresses = array_map(trim(...), explode(',', $emailList));
+		if (count($addresses) > self::MAX_ALERT_EMAIL_RECIPIENTS) {
+			return false;
+		}
+		foreach ($addresses as $address) {
+			if ($address !== '' && filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	public static function distance(float $lat1, float $long1, float $lat2, float $long2): float {
 		if ($lat1 === $lat2 && $long1 === $long2) {
 			return 0;

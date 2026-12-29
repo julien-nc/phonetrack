@@ -74,4 +74,22 @@ class ToolsServiceTest extends TestCase {
 
 		$this->assertSame($clearValue, $this->toolsService->getEncryptedUserValue('user', 'maptiler_api_key'));
 	}
+
+	public static function emailListProvider(): array {
+		return [
+			[null, true],
+			['', true],
+			['me@example.com', true],
+			[' me@example.com , you@example.com ', true],
+			['me@example.com,you@example.com,them@example.com', true],
+			['me@example.com,you@example.com,them@example.com,other@example.com', false],
+			['not-an-email', false],
+			['me@example.com,junk', false],
+		];
+	}
+
+	/** @dataProvider emailListProvider */
+	public function testIsValidEmailList(?string $list, bool $expected): void {
+		$this->assertSame($expected, ToolsService::isValidEmailList($list));
+	}
 }
