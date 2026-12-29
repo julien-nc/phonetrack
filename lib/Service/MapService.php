@@ -261,18 +261,11 @@ class MapService {
 			// recommended tile server: https://operations.osmfoundation.org/policies/tiles/
 			$url = 'https://tile.openstreetmap.org/' . $z . '/' . $x . '/' . $y . '.png';
 		} elseif ($service === 'ocm') {
-			if ($s === null) {
-				$s = 'abc'[mt_rand(0, 2)];
-			}
-			// https://{s}.tile.thunderforest.com/cycle/{z}/{x}/{y}.png
-			$url = 'https://' . $s . '.tile.thunderforest.com/cycle/' . $z . '/' . $x . '/' . $y . '.png';
+			$url = 'https://' . self::sanitizeTileSubdomain($s) . '.tile.thunderforest.com/cycle/' . $z . '/' . $x . '/' . $y . '.png';
 		} elseif ($service === 'osm-highres') {
 			$url = 'https://tile.osmand.net/hd/' . $z . '/' . $x . '/' . $y . '.png';
 		} elseif ($service === 'ocm-highres') {
-			if ($s === null) {
-				$s = 'abc'[mt_rand(0, 2)];
-			}
-			$url = 'https://' . $s . '.tile.thunderforest.com/cycle/' . $z . '/' . $x . '/' . $y . '@2x.png';
+			$url = 'https://' . self::sanitizeTileSubdomain($s) . '.tile.thunderforest.com/cycle/' . $z . '/' . $x . '/' . $y . '@2x.png';
 		} elseif ($service === 'esri-topo') {
 			$url = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/' . $z . '/' . $y . '/' . $x;
 		} elseif ($service === 'watercolor') {
@@ -303,6 +296,17 @@ class MapService {
 			'body' => $body,
 			'content-type' => $response->getHeader('content-type'),
 		];
+	}
+
+	/**
+	 * Only the documented a/b/c sub-domains may be used in the tile URL.
+	 * The value comes from a request parameter, anything else would let the
+	 * caller choose which host the proxy connects to.
+	 */
+	public static function sanitizeTileSubdomain(?string $s): string {
+		return ($s !== null && preg_match('/^[a-c]$/', $s) === 1)
+			? $s
+			: 'abc'[mt_rand(0, 2)];
 	}
 
 	private function getVectorProxyRequestOptions() {
