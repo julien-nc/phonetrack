@@ -171,6 +171,9 @@ class PageController extends Controller {
 		if (!isset($settings['draggable_points'])) {
 			$settings['draggable_points'] = '1';
 		}
+		if (!isset($settings['nav_show_hovered_session_bounds'])) {
+			$settings['nav_show_hovered_session_bounds'] = '0';
+		}
 		return $settings;
 	}
 

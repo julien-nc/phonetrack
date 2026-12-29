@@ -92,6 +92,8 @@
 					</div>
 					<PolygonFill v-if="geofenceLngLats !== null"
 						:map="map" :lngLatsList="geofenceLngLats" layerId="geofence" />
+					<PolygonFill v-if="hoveredSessionBoundsLngLats !== null"
+						:map="map" :lngLatsList="hoveredSessionBoundsLngLats" layerId="session-bounds" />
 					<ChartPopups
 						:settings="state?.settings"
 						:map="map" />
@@ -207,6 +209,7 @@ export default {
 			showDetails: true,
 			geofenceLngLats: null,
 			geofenceCleanupTimeout: null,
+			hoveredSessionBoundsLngLats: null,
 			addingPointToast: null,
 			addingPoint: false,
 			addingPointRequestLoading: false,
@@ -379,6 +382,8 @@ export default {
 		subscribe('session-link-click', this.onSessionLinkClicked)
 		subscribe('session-toggle-all-device-lines', this.onSessionToggleAllDeviceLines)
 		subscribe('zoom-on-session', this.onZoomOnSession)
+		subscribe('session-hover-in', this.onSessionHoverIn)
+		subscribe('session-hover-out', this.onSessionHoverOut)
 		subscribe('update-device', this.onUpdateDevice)
 		subscribe('delete-device', this.onDeleteDevice)
 		subscribe('new-name-reservation', this.onNewNameReservation)
@@ -444,6 +449,8 @@ export default {
 		unsubscribe('session-link-click', this.onSessionLinkClicked)
 		unsubscribe('session-toggle-all-device-lines', this.onSessionToggleAllDeviceLines)
 		unsubscribe('zoom-on-session', this.onZoomOnSession)
+		unsubscribe('session-hover-in', this.onSessionHoverIn)
+		unsubscribe('session-hover-out', this.onSessionHoverOut)
 		unsubscribe('update-device', this.onUpdateDevice)
 		unsubscribe('delete-device', this.onDeleteDevice)
 		unsubscribe('new-name-reservation', this.onNewNameReservation)
@@ -1628,10 +1635,11 @@ export default {
 			if (!session.enabled) {
 				return
 			}
-			emit('zoom-on-bounds', {
-				nsew: this.getSessionBounds(sessionId),
-				animate,
-			})
+			const nsew = this.getSessionBounds(sessionId)
+			if (nsew === null) {
+				return
+			}
+			emit('zoom-on-bounds', { nsew, animate })
 		},
 
 		getSessionBounds(sessionId) {
@@ -1640,12 +1648,39 @@ export default {
 				.filter(d => d.enabled)
 				.map(d => this.getDeviceBounds(sessionId, d.id))
 				.filter(bounds => bounds !== null)
+			if (deviceBounds.length === 0) {
+				return null
+			}
 			return {
 				north: deviceBounds.map(b => b.north).reduce((acc, val) => Math.max(acc, val)),
 				south: deviceBounds.map(b => b.south).reduce((acc, val) => Math.min(acc, val)),
 				east: deviceBounds.map(b => b.east).reduce((acc, val) => Math.max(acc, val)),
 				west: deviceBounds.map(b => b.west).reduce((acc, val) => Math.min(acc, val)),
 			}
+		},
+
+		onSessionHoverIn(sessionId) {
+			if (this.state.settings.nav_show_hovered_session_bounds !== '1') {
+				return
+			}
+			const session = this.state.sessions[sessionId]
+			if (!session?.enabled) {
+				return
+			}
+			const bounds = this.getSessionBounds(sessionId)
+			if (bounds === null) {
+				return
+			}
+			this.hoveredSessionBoundsLngLats = [[
+				[bounds.west, bounds.north],
+				[bounds.east, bounds.north],
+				[bounds.east, bounds.south],
+				[bounds.west, bounds.south],
+			]]
+		},
+
+		onSessionHoverOut() {
+			this.hoveredSessionBoundsLngLats = null
 		},
 
 		onZoomOnDevice({ sessionId, deviceId }) {

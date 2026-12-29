@@ -612,7 +612,7 @@ class PageControllerTest extends TestCase {
 
 	public function testIndexProvidesDefaultSettings(): void {
 		$config = Server::get(IConfig::class);
-		foreach (['chart_zoom_shift_required', 'show_mouse_position_control', 'use_sky', 'compact_mode', 'line_border', 'draggable_points'] as $key) {
+		foreach (['chart_zoom_shift_required', 'show_mouse_position_control', 'use_sky', 'compact_mode', 'line_border', 'draggable_points', 'nav_show_hovered_session_bounds'] as $key) {
 			$config->deleteUserValue(self::USER_1, Application::APP_ID, $key);
 		}
 
@@ -634,6 +634,7 @@ class PageControllerTest extends TestCase {
 		$this->assertEquals('1', $settings['compact_mode']);
 		$this->assertEquals('1', $settings['line_border']);
 		$this->assertEquals('1', $settings['draggable_points']);
+		$this->assertEquals('0', $settings['nav_show_hovered_session_bounds']);
 	}
 
 	public function testIndexKeepsSavedSettingsOverDefaults(): void {
