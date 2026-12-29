@@ -18,6 +18,12 @@ use OCP\IDBConnection;
  */
 class ProximMapper extends QBMapper {
 
+	/**
+	 * Upper bound of proximity alerts per device, alert checks run on every
+	 * logged point and webhooks are fetched by the server.
+	 */
+	public const MAX_PER_DEVICE = 100;
+
 	public function __construct(IDBConnection $db) {
 		parent::__construct($db, 'phonetrack_proxims', Proxim::class);
 	}
@@ -59,6 +65,23 @@ class ProximMapper extends QBMapper {
 	 * @return Proxim[]
 	 * @throws Exception
 	 */
+	/**
+	 * @param int $deviceId
+	 * @return int
+	 * @throws Exception
+	 */
+	public function countByDeviceId1(int $deviceId): int {
+		$qb = $this->db->getQueryBuilder();
+
+		$qb->selectAlias($qb->createFunction('COUNT(*)'), 'count')
+			->from($this->getTableName())
+			->where(
+				$qb->expr()->eq('deviceid1', $qb->createNamedParameter($deviceId, IQueryBuilder::PARAM_INT))
+			);
+
+		return (int)$qb->executeQuery()->fetchOne();
+	}
+
 	public function findByDeviceId1(int $deviceId): array {
 		$qb = $this->db->getQueryBuilder();
 

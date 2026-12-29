@@ -2570,6 +2570,30 @@ class OldPageControllerTest extends TestCase {
 		$this->assertEquals(6, $resp->getData()['done']);
 	}
 
+	public function testDeviceQuotaBlocksDeviceCreationFromLogging(): void {
+		$this->appConfig->setValueInt(Application::APP_ID, 'maxDevicesPerSession', 2, lazy: true);
+		try {
+			$resp = $this->pageController->createSession('deviceQuota');
+			$data = $resp->getData();
+			$token = $data['token'];
+			$this->testSessionToken = $token;
+
+			$timestamp = (new \DateTime())->getTimestamp();
+			$resp = $this->logController->addPoint($token, 'devA', 1.0, 2.0, null, $timestamp - 2, null, null, null, 'test', null, null);
+			$this->assertEquals(1, $resp->getData()['done']);
+			$resp = $this->logController->addPoint($token, 'devB', 1.0, 2.0, null, $timestamp - 1, null, null, null, 'test', null, null);
+			$this->assertEquals(1, $resp->getData()['done']);
+			// a third device is refused
+			$resp = $this->logController->addPoint($token, 'devC', 1.0, 2.0, null, $timestamp, null, null, null, 'test', null, null);
+			$this->assertEquals(3, $resp->getData()['done']);
+			// existing devices still work
+			$resp = $this->logController->addPoint($token, 'devA', 1.0, 2.0, null, $timestamp, null, null, null, 'test', null, null);
+			$this->assertEquals(1, $resp->getData()['done']);
+		} finally {
+			$this->appConfig->deleteKey(Application::APP_ID, 'maxDevicesPerSession');
+		}
+	}
+
 	public function testTrackDoesNotReturnSessionsOfOtherUsers(): void {
 		$resp = $this->pageController->createSession('sessionOwnedByTest');
 		$data = $resp->getData();

@@ -732,6 +732,30 @@ class PageControllerTest extends TestCase {
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
 	}
 
+	public function testGeofenceQuota(): void {
+		$session = $this->pageController->createSession('geofence-quota')->getData();
+		$device = $this->pageController->addDeviceReservation($session['id'], 'geofence-quota-device')->getData();
+
+		for ($i = 0; $i < GeofenceMapper::MAX_PER_DEVICE; $i++) {
+			$resp = $this->pageController->createGeofence(
+				$session['id'], $device['id'], 'fence-' . $i,
+				1.0, 2.0, 3.0, 4.0,
+				'https://example.com/hook', null, 0, 0,
+				0, '', 0,
+			);
+			$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		}
+		// one more is refused
+		$resp = $this->pageController->createGeofence(
+			$session['id'], $device['id'], 'fence-extra',
+			1.0, 2.0, 3.0, 4.0,
+			'https://example.com/hook', null, 0, 0,
+			0, '', 0,
+		);
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
+		$this->assertEquals(['error' => 'too_many_geofences'], $resp->getData());
+	}
+
 	public function testSharedSessionsAreStrippedOfOwnerData(): void {
 		$session = $this->pageController->createSession('sharee-strip')->getData();
 		$device = $this->pageController->addDeviceReservation($session['id'], 'sharee-device')->getData();

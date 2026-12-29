@@ -874,6 +874,10 @@ class PageController extends Controller {
 
 		$device = $this->deviceMapper->getBySessionIdAndDeviceId($session->getId(), $deviceId);
 
+		if ($this->geofenceMapper->countByDeviceId($device->getId()) >= GeofenceMapper::MAX_PER_DEVICE) {
+			return new DataResponse(['error' => 'too_many_geofences'], Http::STATUS_BAD_REQUEST);
+		}
+
 		$geofence = new Geofence();
 		$geofence->setDeviceid($device->getId());
 		$geofence->setName($name);
@@ -1007,6 +1011,10 @@ class PageController extends Controller {
 
 		$device1 = $this->deviceMapper->getBySessionIdAndDeviceId($session1->getId(), $deviceId1);
 		$device2 = $this->deviceMapper->getBySessionIdAndDeviceId($session2->getId(), $deviceid2);
+
+		if ($this->proximMapper->countByDeviceId1($device1->getId()) >= ProximMapper::MAX_PER_DEVICE) {
+			return new DataResponse(['error' => 'too_many_proxims'], Http::STATUS_BAD_REQUEST);
+		}
 
 		$proxim = new Proxim();
 		$proxim->setDeviceid1($deviceId1);

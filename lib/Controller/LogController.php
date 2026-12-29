@@ -21,6 +21,7 @@ use OCA\PhoneTrack\Db\Point;
 use OCA\PhoneTrack\Db\PointMapper;
 use OCA\PhoneTrack\Db\Proxim;
 use OCA\PhoneTrack\Db\ProximMapper;
+use OCA\PhoneTrack\Db\Session;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\ShareMapper;
 use OCA\PhoneTrack\Service\ToolsService;
@@ -90,6 +91,19 @@ class LogController extends Controller {
 	) {
 		parent::__construct($AppName, $request);
 		$this->mailThrottleCache = $cacheFactory->createLocal('phonetrack_alerts');
+	}
+
+	/**
+	 * Devices are created on the fly by the logging endpoints, the number
+	 * per session is capped so a logging token cannot fill the database.
+	 * A value of 0 or less means unlimited.
+	 */
+	private function canCreateDevice(Session $session): bool {
+		$max = $this->appConfig->getValueInt(Application::APP_ID, 'maxDevicesPerSession', 1000, lazy: true);
+		if ($max <= 0) {
+			return true;
+		}
+		return $this->deviceMapper->countDevicesPerSession($session->getId()) < $max;
 	}
 
 	/**
@@ -946,6 +960,11 @@ class LogController extends Controller {
 			} else {
 				// device does not exist and there is no reservation corresponding
 				// => we create it
+				if (!$this->canCreateDevice($session)) {
+					$result['done'] = 7;
+					$result['error'] = 'too many devices in this session';
+					return new JSONResponse($result, Http::STATUS_BAD_REQUEST);
+				}
 				$device = new Device();
 				$device->setName($this->sanitizeDeviceName($devicename));
 				$device->setSessionToken($session->getToken());
@@ -1183,6 +1202,11 @@ class LogController extends Controller {
 			} else {
 				// device does not exist and there is no reservation corresponding
 				// => we create it
+				if (!$this->canCreateDevice($session)) {
+					$result['done'] = 7;
+					$result['error'] = 'too many devices in this session';
+					return new JSONResponse($result, Http::STATUS_BAD_REQUEST);
+				}
 				$device = new Device();
 				$device->setName($this->sanitizeDeviceName($devicename));
 				$device->setSessionToken($session->getToken());
