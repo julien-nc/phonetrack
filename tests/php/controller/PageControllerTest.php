@@ -705,4 +705,57 @@ class PageControllerTest extends TestCase {
 			$this->sessionService->deleteSession($session);
 		}
 	}
+
+	public function testUpdateGeofenceSendnotifIsIndependentFromSendemail(): void {
+		$session = $this->pageController->createSession('geofence-sendnotif')->getData();
+		$device = $this->pageController->addDeviceReservation($session['id'], 'geofence-device')->getData();
+		$geofence = $this->pageController->createGeofence(
+			$session['id'], $device['id'], 'fence',
+			1.0, 2.0, 3.0, 4.0,
+			'https://example.com/enter', null, 0, 0,
+			0, '', 0,
+		)->getData();
+		$this->assertFalse($geofence['sendnotif']);
+
+		// updating sendemail only must not change sendnotif
+		$geofence = $this->pageController->updateGeofence(
+			$session['id'], $device['id'], $geofence['id'],
+			null, null, null, null, null,
+			null, null, null, null,
+			1, 'someone@example.com', null,
+		)->getData();
+		$this->assertTrue($geofence['sendemail']);
+		$this->assertFalse($geofence['sendnotif']);
+
+		$geofence = $this->pageController->updateGeofence(
+			$session['id'], $device['id'], $geofence['id'],
+			null, null, null, null, null,
+			null, null, null, null,
+			null, null, 1,
+		)->getData();
+		$this->assertTrue($geofence['sendnotif']);
+	}
+
+	public function testUpdateProximSendnotifIsIndependentFromSendemail(): void {
+		$session = $this->pageController->createSession('proxim-sendnotif')->getData();
+		$device1 = $this->pageController->addDeviceReservation($session['id'], 'proxim-device-1')->getData();
+		$device2 = $this->pageController->addDeviceReservation($session['id'], 'proxim-device-2')->getData();
+		$proxim = $this->pageController->createProxim(
+			$session['id'], $device1['id'], $session['id'], $device2['id'],
+			10, 20,
+			'https://example.com/close', null, 0, 0,
+			0, '', 0,
+		)->getData();
+		$this->assertFalse($proxim['sendnotif']);
+
+		// updating sendemail only must not change sendnotif
+		$proxim = $this->pageController->updateProxim(
+			$session['id'], $device1['id'], $proxim['id'],
+			null, null, null, null,
+			null, null, null, null,
+			1, 'someone@example.com', null,
+		)->getData();
+		$this->assertTrue($proxim['sendemail']);
+		$this->assertFalse($proxim['sendnotif']);
+	}
 }

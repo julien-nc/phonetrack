@@ -927,7 +927,7 @@ class PageController extends Controller {
 		if ($emailaddr !== null) {
 			$geofence->setEmailaddr($emailaddr === '' ? null : $emailaddr);
 		}
-		if ($sendemail !== null) {
+		if ($sendnotif !== null) {
 			$geofence->setSendnotif($sendnotif);
 		}
 		$updatedGeofence = $this->geofenceMapper->update($geofence);
@@ -1046,7 +1046,7 @@ class PageController extends Controller {
 		if ($emailaddr !== null) {
 			$proxim->setEmailaddr($emailaddr === '' ? null : $emailaddr);
 		}
-		if ($sendemail !== null) {
+		if ($sendnotif !== null) {
 			$proxim->setSendnotif($sendnotif);
 		}
 		$updatedProxim = $this->proximMapper->update($proxim);
