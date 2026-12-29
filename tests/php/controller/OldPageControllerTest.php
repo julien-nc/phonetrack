@@ -157,6 +157,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IAppConfig::class),
 			Server::get(ISecureRandom::class),
 			Server::get(LoggerInterface::class),
+			Server::get(TileServerMapper::class),
 		);
 
 		$this->activityManager = new ActivityManager(
@@ -851,6 +852,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IAppConfig::class),
 			Server::get(ISecureRandom::class),
 			Server::get(LoggerInterface::class),
+			Server::get(TileServerMapper::class),
 		);
 		iterator_to_array($recordingSessionService->cronAutoExport());
 		$this->assertContains('test', $recordingUserSession->recordedUsers);
@@ -2562,6 +2564,15 @@ class OldPageControllerTest extends TestCase {
 			'https://example.com/hook', '', 0, 0, 1, 'not-an-email', 0
 		);
 		$this->assertEquals(6, $resp->getData()['done']);
+	}
+
+	public function testCleanupUserDeletesTileServers(): void {
+		$mapper = Server::get(TileServerMapper::class);
+		$mapper->createTileServer('test', 0, 'cleanupTest', 'https://tiles.example.com/{z}/{x}/{y}.png', null);
+		$this->assertNotEmpty($mapper->getTileServersOfUser('test'));
+
+		$this->sessionService->cleanupUser('test');
+		$this->assertEquals([], $mapper->getTileServersOfUser('test'));
 	}
 
 	public function testSaveOptionValueRejectsInvalidKeysAndValues(): void {

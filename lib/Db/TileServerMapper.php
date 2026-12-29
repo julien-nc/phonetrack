@@ -132,6 +132,21 @@ class TileServerMapper extends QBMapper {
 	}
 
 	/**
+	 * @param string $userId
+	 * @return int
+	 * @throws Exception
+	 */
+	public function deleteTileServersOfUser(string $userId): int {
+		$qb = $this->db->getQueryBuilder();
+
+		$qb->delete($this->getTableName())
+			->where(
+				$qb->expr()->eq('user_id', $qb->createNamedParameter($userId, IQueryBuilder::PARAM_STR))
+			);
+		return $qb->executeStatement();
+	}
+
+	/**
 	 * @param int $id
 	 * @param string|null $userId
 	 * @return int

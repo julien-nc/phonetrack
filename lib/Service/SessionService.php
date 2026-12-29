@@ -24,6 +24,7 @@ use OCA\PhoneTrack\Db\Session;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\Share;
 use OCA\PhoneTrack\Db\ShareMapper;
+use OCA\PhoneTrack\Db\TileServerMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\DB\Exception;
 use OCP\DB\QueryBuilder\IQueryBuilder;
@@ -64,6 +65,7 @@ class SessionService {
 		private IAppConfig $appConfig,
 		private ISecureRandom $secureRandom,
 		private LoggerInterface $logger,
+		private TileServerMapper $tileServerMapper,
 	) {
 		$this->appVersion = $this->appConfig->getValueString(Application::APP_ID, 'installed_version');
 	}
@@ -1433,5 +1435,6 @@ class SessionService {
 		foreach ($sessions as $session) {
 			$this->deleteSession($session);
 		}
+		$this->tileServerMapper->deleteTileServersOfUser($userId);
 	}
 }
