@@ -811,6 +811,15 @@ class SessionService {
 	}
 
 	/**
+	 * Escape a value written inside the generated GPX document.
+	 * Device names and user agents come from the logging endpoints and are
+	 * free-form, they must not be able to alter the XML structure.
+	 */
+	private function escapeXml(string $value): string {
+		return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+	}
+
+	/**
 	 * @param string $name
 	 * @param int $nbdev
 	 * @return string
@@ -836,7 +845,7 @@ class SessionService {
 			. ' http://www.garmin.com/xmlschemas/TrackPointExtension/v1'
 			. ' http://www.garmin.com/xmlschemas/TrackPointExtensionv1.xsd">' . "\n";
 		$gpxText .= '<metadata>' . "\n" . ' <time>' . $date . '</time>' . "\n";
-		$gpxText .= ' <name>' . $name . '</name>' . "\n";
+		$gpxText .= ' <name>' . $this->escapeXml($name) . '</name>' . "\n";
 		if ($nbdev > 0) {
 			$gpxText .= ' <desc>' . $nbdev . ' device' . ($nbdev > 1 ? 's' : '') . '</desc>' . "\n";
 		}
@@ -853,7 +862,7 @@ class SessionService {
 	 * @throws Exception
 	 */
 	private function getDeviceAsGpxTrk(int $deviceId, string $deviceName, ?array $filters, int $nbPoints): \Generator {
-		$gpxText = '<trk>' . "\n" . ' <name>' . $deviceName . '</name>' . "\n";
+		$gpxText = '<trk>' . "\n" . ' <name>' . $this->escapeXml($deviceName) . '</name>' . "\n";
 		$gpxText .= ' <trkseg>' . "\n";
 		yield $gpxText;
 
@@ -905,7 +914,7 @@ class SessionService {
 					$gpxExtension .= '     <batterylevel>' . sprintf('%.2f', floatval($bat)) . '</batterylevel>' . "\n";
 				}
 				if ($ua !== '') {
-					$gpxExtension .= '     <useragent>' . $ua . '</useragent>' . "\n";
+					$gpxExtension .= '     <useragent>' . $this->escapeXml($ua) . '</useragent>' . "\n";
 				}
 				if ($gpxExtension !== '') {
 					$gpxText .= '   <extensions>' . "\n" . $gpxExtension;

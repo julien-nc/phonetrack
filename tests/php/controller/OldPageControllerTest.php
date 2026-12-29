@@ -2564,4 +2564,28 @@ class OldPageControllerTest extends TestCase {
 		$userFolder->get('/ownExport.gpx')->delete();
 	}
 
+	public function testGpxExportEscapesDeviceNameAndUserAgent(): void {
+		$resp = $this->pageController->createSession('sessionExportXml');
+		$data = $resp->getData();
+		$token = $data['token'];
+		$this->testSessionToken = $token;
+
+		$timestamp = (new \DateTime())->getTimestamp();
+		// device name and user agent come from the public logging endpoints
+		$resp = $this->logController->addPoint(
+			$token, '<img src=x onerror=alert(1)>', 45.5, 3.4, 111, $timestamp, 100, 80, 12, '</useragent><b>injected</b>', 2, 180
+		);
+		$this->assertEquals(1, $resp->getData()['done']);
+
+		$resp = $this->pageController->export('xmlExport', $token, '/xmlExport.gpx');
+		$this->assertEquals(true, $resp->getData()['done']);
+		$content = Server::get(IRootFolder::class)->getUserFolder('test')->get('/xmlExport.gpx')->getContent();
+		$this->assertStringContainsString('<name>&lt;img src=x onerror=alert(1)&gt;</name>', $content);
+		$this->assertStringContainsString('<useragent>&lt;/useragent&gt;&lt;b&gt;injected&lt;/b&gt;</useragent>', $content);
+		$this->assertStringNotContainsString('<img', $content);
+		$this->assertStringNotContainsString('<b>injected</b>', $content);
+
+		Server::get(IRootFolder::class)->getUserFolder('test')->get('/xmlExport.gpx')->delete();
+	}
+
 }
