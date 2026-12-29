@@ -11,6 +11,7 @@ namespace OCA\PhoneTrack\Service;
 use OCP\App\IAppManager;
 use OCP\IConfig;
 use OCP\Security\ICrypto;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -88,7 +89,7 @@ class ToolsServiceTest extends TestCase {
 		];
 	}
 
-	/** @dataProvider emailListProvider */
+	#[DataProvider('emailListProvider')]
 	public function testIsValidEmailList(?string $list, bool $expected): void {
 		$this->assertSame($expected, ToolsService::isValidEmailList($list));
 	}

@@ -12,6 +12,7 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -55,7 +56,7 @@ class WebhookServiceTest extends TestCase {
 		];
 	}
 
-	/** @dataProvider urlProvider */
+	#[DataProvider('urlProvider')]
 	public function testIsValidUrl(string $url, bool $expected): void {
 		$this->assertSame($expected, WebhookService::isValidUrl($url));
 	}

@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\PhoneTrack\Db;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class TileServerMapperTest extends TestCase {
@@ -30,7 +31,7 @@ class TileServerMapperTest extends TestCase {
 		];
 	}
 
-	/** @dataProvider attributionProvider */
+	#[DataProvider('attributionProvider')]
 	public function testSanitizeAttribution(?string $input, ?string $expected): void {
 		$this->assertSame($expected, TileServerMapper::sanitizeAttribution($input));
 	}
