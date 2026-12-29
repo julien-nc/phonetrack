@@ -2510,4 +2510,30 @@ class OldPageControllerTest extends TestCase {
 		}
 	}
 
+	public function testTrackDoesNotReturnSessionsOfOtherUsers(): void {
+		$resp = $this->pageController->createSession('sessionOwnedByTest');
+		$data = $resp->getData();
+		$token = $data['token'];
+		$this->testSessionToken = $token;
+
+		$timestamp = (new \DateTime())->getTimestamp();
+		$resp = $this->logController->addPoint(
+			$token, 'dev1', 45.5, 3.4, 111, $timestamp, 100, 80, 12, 'test', 2, 180
+		);
+		$this->assertEquals(1, $resp->getData()['done']);
+
+		// a user who is not the owner and not a sharee must not get anything,
+		// even with the session token
+		$sessions = [[$token, null, null]];
+		$resp = $this->pageController2->track($sessions);
+		$data = $resp->getData();
+		$this->assertEquals([], $data['sessions'][$token]);
+		$this->assertEquals([], $data['names'][$token] ?? []);
+
+		// the owner still gets the points
+		$resp = $this->pageController->track($sessions);
+		$data = $resp->getData();
+		$this->assertGreaterThan(0, count($data['sessions'][$token]));
+	}
+
 }

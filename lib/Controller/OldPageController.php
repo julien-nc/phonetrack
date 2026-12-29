@@ -1393,12 +1393,13 @@ class OldPageController extends Controller {
 					$lastTime = $session[1];
 					$firstTime = $session[2];
 
-					// check if session exists
+					// check if session exists and is owned by current user
 					$dbtoken = null;
 					$sqlget = '
 						SELECT token
 						FROM *PREFIX*phonetrack_sessions
-						WHERE token=' . $this->db_quote_escape_string($token) . ' ;';
+						WHERE ' . $this->dbdblquotes . 'user' . $this->dbdblquotes . '=' . $this->db_quote_escape_string($this->userId) . '
+							  AND token=' . $this->db_quote_escape_string($token) . ' ;';
 					$req = $this->dbConnection->prepare($sqlget);
 					$res = $req->execute();
 					while ($row = $res->fetch()) {
