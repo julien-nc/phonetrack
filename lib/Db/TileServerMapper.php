@@ -78,6 +78,32 @@ class TileServerMapper extends QBMapper {
 	}
 
 	/**
+	 * Tile server attributions are rendered as HTML by the map libraries.
+	 * Only a small set of harmless tags and a safe href are kept.
+	 */
+	public static function sanitizeAttribution(?string $html): ?string {
+		if ($html === null || $html === '') {
+			return $html;
+		}
+		$stripped = strip_tags($html, '<a><br><b><strong><em><i>');
+		// on anchors, keep only an http(s) href attribute
+		$stripped = preg_replace_callback(
+			'/<a\s([^>]*)>/i',
+			static function (array $matches): string {
+				if (preg_match('/href\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $matches[1], $m) === 1) {
+					$url = ($m[1] !== '') ? $m[1] : $m[2];
+					if (preg_match('/^https?:\/\//i', $url) === 1) {
+						return '<a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">';
+					}
+				}
+				return '<a>';
+			},
+			$stripped,
+		);
+		return $stripped;
+	}
+
+	/**
 	 * @param string|null $userId
 	 * @return TileServer[]
 	 * @throws Exception
@@ -97,7 +123,12 @@ class TileServerMapper extends QBMapper {
 			);
 		}
 
-		return $this->findEntities($qb);
+		$tileServers = $this->findEntities($qb);
+		// stored values may predate the sanitization
+		foreach ($tileServers as $tileServer) {
+			$tileServer->setAttribution(self::sanitizeAttribution($tileServer->getAttribution()));
+		}
+		return $tileServers;
 	}
 
 	/**
@@ -143,7 +174,7 @@ class TileServerMapper extends QBMapper {
 		$tileServer->setType($type);
 		$tileServer->setName($name);
 		$tileServer->setUrl($url);
-		$tileServer->setAttribution($attribution);
+		$tileServer->setAttribution(self::sanitizeAttribution($attribution));
 		$tileServer->setMinZoom($minZoom);
 		$tileServer->setMaxZoom($maxZoom);
 		/** @var TileServer $createdTileServer */
@@ -174,7 +205,7 @@ class TileServerMapper extends QBMapper {
 		$tileServer->setName($name);
 		$tileServer->setUrl($url);
 		$tileServer->setType($type);
-		$tileServer->setAttribution($attribution);
+		$tileServer->setAttribution(self::sanitizeAttribution($attribution));
 		$tileServer->setMinZoom($minZoom);
 		$tileServer->setMaxZoom($maxZoom);
 		return $this->update($tileServer);

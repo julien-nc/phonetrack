@@ -10,6 +10,7 @@ import {
 	metersToDistance,
 } from '../utils.js'
 import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
+import { escapeHtml } from '../utils.js'
 import axios from '@nextcloud/axios'
 import { generateUrl } from '@nextcloud/router'
 import {
@@ -393,9 +394,9 @@ export default {
 		},
 		getPopupHtml(point, persist, traveledDistance) {
 			const containerClass = persist ? 'class="popup-content with-button"' : 'class="popup-content"'
-			const deviceName = this.device.alias
+			const deviceName = escapeHtml(this.device.alias
 				? this.device.alias + ` (${this.device.name})`
-				: this.device.name
+				: this.device.name)
 			const dataHtml = (point.timestamp === null && point.altitude === null)
 				? t('phonetrack', 'No data')
 				: '<strong>' + t('phonetrack', 'Device') + '</strong>: ' + deviceName + '<br>'
@@ -408,7 +409,7 @@ export default {
 						+ '<button class="editPoint" title="' + t('phonetrack', 'Edit this point') + '">' + t('phonetrack', 'Edit') + '</button>'
 						+ '<button class="movePoint" title="' + t('phonetrack', 'Move this point') + '">' + t('phonetrack', 'Move') + '</button>'
 						: '')
-			return '<div ' + containerClass + ' style="border-color: ' + this.color + ';">'
+			return '<div ' + containerClass + ' style="border-color: ' + escapeHtml(this.color ?? '') + ';">'
 				+ dataHtml
 				+ '</div>'
 		},

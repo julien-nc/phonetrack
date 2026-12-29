@@ -6,7 +6,7 @@
 import { Marker, Popup } from 'maplibre-gl'
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
 
-import { getPointDataHtml, metersToDistance } from '../../utils.js'
+import { escapeHtml, getPointDataHtml, metersToDistance } from '../../utils.js'
 
 export default {
 	name: 'ChartPopups',
@@ -82,7 +82,7 @@ export default {
 					+ (traveledDistance
 						? ('<strong>' + t('phonetrack', 'Traveled distance') + '</strong>: ' + metersToDistance(traveledDistance, this.distanceUnit) + '<br>')
 						: '')
-			const html = '<div ' + containerClass + ' style="border-color: ' + point.extraData.color + ';">'
+			const html = '<div ' + containerClass + ' style="border-color: ' + escapeHtml(point.extraData.color ?? '') + ';">'
 				+ dataHtml
 				+ '</div>'
 			const popup = new Popup({

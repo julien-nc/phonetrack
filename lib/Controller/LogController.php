@@ -105,15 +105,26 @@ class LogController extends Controller {
 	}
 
 	/**
+	 * Device names come from the logging endpoints. Keep them a reasonable
+	 * size and free of control characters; they are escaped on output
+	 * everywhere they are rendered.
+	 */
+	private function sanitizeDeviceName(string $deviceName): string {
+		$deviceName = preg_replace('/[\x00-\x1f\x7f]/', '', $deviceName) ?? '';
+		return strlen($deviceName) > 100 ? substr($deviceName, 0, 100) : $deviceName;
+	}
+
+	/**
 	 * if deviceName is not set to a default value, we take it
 	 */
 	private function chooseDeviceName(?string $deviceName, ?string $tid = null): string {
+		$deviceName = $this->sanitizeDeviceName($deviceName ?? '');
+		$tid = $this->sanitizeDeviceName($tid ?? '');
 		if ((!in_array($deviceName, self::DEFAULT_DEVICE_NAMES))
 			&& $deviceName !== ''
-			&& (!is_null($deviceName))
 		) {
 			$dname = $deviceName;
-		} elseif ($tid !== '' && !is_null($tid)) {
+		} elseif ($tid !== '') {
 			$dname = $tid;
 		} else {
 			$dname = 'unknown';
@@ -934,7 +945,7 @@ class LogController extends Controller {
 				// device does not exist and there is no reservation corresponding
 				// => we create it
 				$device = new Device();
-				$device->setName($devicename);
+				$device->setName($this->sanitizeDeviceName($devicename));
 				$device->setSessionToken($session->getToken());
 				$device->setSessionId($session->getId());
 				$device = $this->deviceMapper->insert($device);
@@ -1163,7 +1174,7 @@ class LogController extends Controller {
 				// device does not exist and there is no reservation corresponding
 				// => we create it
 				$device = new Device();
-				$device->setName($devicename);
+				$device->setName($this->sanitizeDeviceName($devicename));
 				$device->setSessionToken($session->getToken());
 				$device->setSessionId($session->getId());
 				$device = $this->deviceMapper->insert($device);

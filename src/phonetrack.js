@@ -1873,8 +1873,8 @@ if (typeof L.Control.Elevation === 'function') {
 			// line tooltip
 			to = phonetrack.sessionLineLayers[token][d].getTooltip()._content
 			to = to.replace(
-				oldname + ' | ',
-				newname + ' | ',
+				escapeHtml(oldname ?? '') + ' | ',
+				escapeHtml(newname ?? '') + ' | ',
 			)
 			phonetrack.sessionLineLayers[token][d].unbindTooltip()
 			phonetrack.sessionLineLayers[token][d].bindTooltip(
@@ -1927,7 +1927,7 @@ if (typeof L.Control.Elevation === 'function') {
 		// line tooltip
 		phonetrack.sessionLineLayers[token][d].unbindTooltip()
 		phonetrack.sessionLineLayers[token][d].bindTooltip(
-			sessionName + ' | ' + nameLabelTxt,
+			escapeHtml(sessionName ?? '') + ' | ' + escapeHtml(nameLabelTxt ?? ''),
 			{
 				permanent: false,
 				sticky: true,
@@ -1991,7 +1991,7 @@ if (typeof L.Control.Elevation === 'function') {
 		// line tooltip
 		phonetrack.sessionLineLayers[token][d].unbindTooltip()
 		phonetrack.sessionLineLayers[token][d].bindTooltip(
-			sessionName + ' | ' + nameLabelTxt,
+			escapeHtml(sessionName ?? '') + ' | ' + escapeHtml(nameLabelTxt ?? ''),
 			{
 				permanent: false,
 				sticky: true,
@@ -3775,7 +3775,7 @@ if (typeof L.Control.Elevation === 'function') {
 			speedKmph = speedKmph.toFixed(2)
 		}
 		let res = '<table class="editPoint" pid="' + entry.id + '"'
-			+ ' token="' + s + '" deviceid="' + d + '" sessionname="' + sn + '">'
+			+ ' token="' + escapeHtml(s ?? '') + '" deviceid="' + escapeHtml(d ?? '') + '" sessionname="' + escapeHtml(sn ?? '') + '">'
 		res = res + '<tr title="' + t('phonetrack', 'Date') + '">'
 		res = res + '<td><i class="fa fa-calendar-alt" style="font-size: 20px;"></i></td>'
 		res = res + '<td><input role="date" type="date" value="' + dateval + '"/></td>'
@@ -3804,7 +3804,7 @@ if (typeof L.Control.Elevation === 'function') {
 		res = res + '<td><input role="battery" type="number" value="' + batteryValue + '" min="-1" max="100" step="0.01"/>%</td>'
 		res = res + '</tr><tr title="' + t('phonetrack', 'User-agent') + '">'
 		res = res + '<td><i class="fa fa-mobile-alt" style="font-size: 35px;"></i></td>'
-		res = res + '<td><input role="useragent" type="text" value="' + entry.useragent + '"/></td>'
+		res = res + '<td><input role="useragent" type="text" value="' + escapeHtml(entry.useragent ?? '') + '"/></td>'
 		res = res + '</tr><tr title="' + t('phonetrack', 'lat : lng') + '">'
 		res = res + '<td><i class="fa fa-map-marker-alt" style="font-size: 20px;"></td>'
 		res = res + '<td><input role="latlng" type="text" value="'
@@ -3832,7 +3832,7 @@ if (typeof L.Control.Elevation === 'function') {
 		} else {
 			nameLabelTxt = name
 		}
-		let pointtooltip = sn + ' | ' + nameLabelTxt
+		let pointtooltip = escapeHtml(sn ?? '') + ' | ' + escapeHtml(nameLabelTxt ?? '')
 		if (entry.timestamp) {
 			pointtooltip = pointtooltip + '<br/>'
 				+ formatDateTime(parseInt(entry.timestamp), true, true)

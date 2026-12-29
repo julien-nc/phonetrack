@@ -732,6 +732,23 @@ class PageControllerTest extends TestCase {
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
 	}
 
+	public function testUpdateDeviceRejectsInvalidColorAndShape(): void {
+		$session = $this->pageController->createSession('device-color')->getData();
+		$device = $this->pageController->addDeviceReservation($session['id'], 'color-device')->getData();
+
+		$resp = $this->pageController->updateDevice($session['id'], $device['id'], color: '"><script>alert(1)</script>');
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
+
+		$resp = $this->pageController->updateDevice($session['id'], $device['id'], color: '#00d26a');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		$resp = $this->pageController->updateDevice($session['id'], $device['id'], shape: '"><svg>');
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
+
+		$resp = $this->pageController->updateDevice($session['id'], $device['id'], shape: 'r');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+	}
+
 	public function testUpdateGeofenceSendnotifIsIndependentFromSendemail(): void {
 		$session = $this->pageController->createSession('geofence-sendnotif')->getData();
 		$device = $this->pageController->addDeviceReservation($session['id'], 'geofence-device')->getData();

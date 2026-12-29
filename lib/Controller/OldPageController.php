@@ -12,6 +12,7 @@ use DateTime;
 use OCA\PhoneTrack\Activity\ActivityManager;
 use OCA\PhoneTrack\AppInfo\Application;
 use OCA\PhoneTrack\Db\SessionMapper;
+use OCA\PhoneTrack\Db\TileServerMapper;
 use OCA\PhoneTrack\Service\LeafletService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
@@ -101,6 +102,7 @@ class OldPageController extends Controller {
 			);
 		$req = $qb->executeQuery();
 		while ($row = $req->fetch()) {
+			$row['attribution'] = TileServerMapper::sanitizeAttribution($row['attribution']);
 			$tss[$row['servername']] = [];
 			foreach (['servername', 'type', 'url', 'token', 'layers', 'version', 'format',
 				'opacity', 'transparent', 'minzoom', 'maxzoom', 'attribution'] as $field) {
@@ -950,6 +952,9 @@ class OldPageController extends Controller {
 			$res->closeCursor();
 
 			if ($dbdevid !== null) {
+				if (preg_match('/^#[0-9a-fA-F]{3,8}$/', $color) !== 1) {
+					return new DataResponse(['done' => 4]);
+				}
 				$sqlupd = '
 					UPDATE *PREFIX*phonetrack_devices
 					SET color=' . $this->db_quote_escape_string($color) . '
@@ -1006,6 +1011,9 @@ class OldPageController extends Controller {
 			$res->closeCursor();
 
 			if ($dbdevid !== null) {
+				if (preg_match('/^[rst]$/', $shape) !== 1) {
+					return new DataResponse(['done' => 4]);
+				}
 				$sqlupd = '
 					UPDATE *PREFIX*phonetrack_devices
 					SET shape=' . $this->db_quote_escape_string($shape) . '

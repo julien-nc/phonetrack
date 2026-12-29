@@ -455,6 +455,9 @@ class PageController extends Controller {
 			$device->setColorCriteria($colorCriteria);
 		}
 		if ($color !== null) {
+			if (preg_match('/^#[0-9a-fA-F]{3,8}$/', $color) !== 1) {
+				return new DataResponse(['error' => 'invalid_color'], Http::STATUS_BAD_REQUEST);
+			}
 			$device->setColor($color);
 		}
 		if ($alias !== null) {
@@ -464,6 +467,9 @@ class PageController extends Controller {
 			$device->setName($name);
 		}
 		if ($shape !== null) {
+			if (preg_match('/^[rst]?$/', $shape) !== 1) {
+				return new DataResponse(['error' => 'invalid_shape'], Http::STATUS_BAD_REQUEST);
+			}
 			$device->setShape($shape);
 		}
 		if ($session_id !== null) {
