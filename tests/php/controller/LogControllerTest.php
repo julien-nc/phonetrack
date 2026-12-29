@@ -22,6 +22,7 @@ use OCA\PhoneTrack\Db\ShareMapper;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
 use OCA\PhoneTrack\Service\WebhookService;
+use OCP\AppFramework\Http;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
 use OCP\IConfig;

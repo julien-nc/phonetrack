@@ -715,7 +715,7 @@ class PageControllerTest extends TestCase {
 		$device = $this->pageController->addDeviceReservation($session['id'], 'geofence-url-device')->getData();
 
 		$resp = $this->pageController->createGeofence(
-			$session['id'], $device['id'], 'fence',
+			$session['id'], $device->getId(), 'fence',
 			1.0, 2.0, 3.0, 4.0,
 			'file:///etc/passwd', null, 0, 0,
 			0, '', 0,
@@ -724,7 +724,7 @@ class PageControllerTest extends TestCase {
 		$this->assertEquals(['error' => 'invalid_url'], $resp->getData());
 
 		$resp = $this->pageController->updateGeofence(
-			$session['id'], $device['id'], 9999,
+			$session['id'], $device->getId(), 9999,
 			null, null, null, null, null,
 			'ftp://example.com/hook', null, null, null,
 			null, null, null,
@@ -738,7 +738,7 @@ class PageControllerTest extends TestCase {
 
 		for ($i = 0; $i < GeofenceMapper::MAX_PER_DEVICE; $i++) {
 			$resp = $this->pageController->createGeofence(
-				$session['id'], $device['id'], 'fence-' . $i,
+				$session['id'], $device->getId(), 'fence-' . $i,
 				1.0, 2.0, 3.0, 4.0,
 				'https://example.com/hook', null, 0, 0,
 				0, '', 0,
@@ -747,7 +747,7 @@ class PageControllerTest extends TestCase {
 		}
 		// one more is refused
 		$resp = $this->pageController->createGeofence(
-			$session['id'], $device['id'], 'fence-extra',
+			$session['id'], $device->getId(), 'fence-extra',
 			1.0, 2.0, 3.0, 4.0,
 			'https://example.com/hook', null, 0, 0,
 			0, '', 0,
@@ -762,7 +762,7 @@ class PageControllerTest extends TestCase {
 		$this->pageController->createShare($session['id'], self::USER_2);
 		$publicShare = $this->pageController->createPublicShare($session['id'])->getData();
 		$this->pageController->createGeofence(
-			$session['id'], $device['id'], 'fence',
+			$session['id'], $device->getId(), 'fence',
 			1.0, 2.0, 3.0, 4.0,
 			'https://example.com/hook', null, 0, 0,
 			0, '', 0,
@@ -779,8 +779,8 @@ class PageControllerTest extends TestCase {
 		$this->assertNotNull($ownerSession);
 		$this->assertArrayHasKey('public_shares', $ownerSession);
 		$this->assertArrayHasKey('publicviewtoken', $ownerSession);
-		$this->assertArrayHasKey('nametoken', $ownerSession['devices'][$device['id']]);
-		$this->assertNotEmpty($ownerSession['devices'][$device['id']]['geofences']);
+		$this->assertArrayHasKey('nametoken', $ownerSession['devices'][$device->getId()]);
+		$this->assertNotEmpty($ownerSession['devices'][$device->getId()]['geofences']);
 
 		// the sharee only gets view data
 		$shareeSessions = $this->sessionService->getSessions2(self::USER_2);
@@ -791,29 +791,30 @@ class PageControllerTest extends TestCase {
 			}
 		}
 		$this->assertNotNull($shareeSession);
-		$this->assertEquals($session['token'], $shareeSession['token']);
+		// for sharees the session token is replaced by their share token
+		$this->assertNotEquals($session['token'], $shareeSession['token']);
 		$this->assertArrayNotHasKey('publicviewtoken', $shareeSession);
 		$this->assertArrayNotHasKey('public_shares', $shareeSession);
-		$this->assertArrayNotHasKey('nametoken', $shareeSession['devices'][$device['id']]);
-		$this->assertEquals(new \stdClass(), $shareeSession['devices'][$device['id']]['geofences']);
-		$this->assertEquals(new \stdClass(), $shareeSession['devices'][$device['id']]['proxims']);
-		$this->assertEquals('sharee-device', $shareeSession['devices'][$device['id']]['name']);
+		$this->assertArrayNotHasKey('nametoken', $shareeSession['devices'][$device->getId()]);
+		$this->assertEquals(new \stdClass(), $shareeSession['devices'][$device->getId()]['geofences']);
+		$this->assertEquals(new \stdClass(), $shareeSession['devices'][$device->getId()]['proxims']);
+		$this->assertEquals('sharee-device', $shareeSession['devices'][$device->getId()]['name']);
 	}
 
 	public function testUpdateDeviceRejectsInvalidColorAndShape(): void {
 		$session = $this->pageController->createSession('device-color')->getData();
 		$device = $this->pageController->addDeviceReservation($session['id'], 'color-device')->getData();
 
-		$resp = $this->pageController->updateDevice($session['id'], $device['id'], color: '"><script>alert(1)</script>');
+		$resp = $this->pageController->updateDevice($session['id'], $device->getId(), color: '"><script>alert(1)</script>');
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
 
-		$resp = $this->pageController->updateDevice($session['id'], $device['id'], color: '#00d26a');
+		$resp = $this->pageController->updateDevice($session['id'], $device->getId(), color: '#00d26a');
 		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
 
-		$resp = $this->pageController->updateDevice($session['id'], $device['id'], shape: '"><svg>');
+		$resp = $this->pageController->updateDevice($session['id'], $device->getId(), shape: '"><svg>');
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
 
-		$resp = $this->pageController->updateDevice($session['id'], $device['id'], shape: 'r');
+		$resp = $this->pageController->updateDevice($session['id'], $device->getId(), shape: 'r');
 		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
 	}
 
@@ -821,7 +822,7 @@ class PageControllerTest extends TestCase {
 		$session = $this->pageController->createSession('geofence-sendnotif')->getData();
 		$device = $this->pageController->addDeviceReservation($session['id'], 'geofence-device')->getData();
 		$geofence = $this->pageController->createGeofence(
-			$session['id'], $device['id'], 'fence',
+			$session['id'], $device->getId(), 'fence',
 			1.0, 2.0, 3.0, 4.0,
 			'https://example.com/enter', null, 0, 0,
 			0, '', 0,
@@ -830,7 +831,7 @@ class PageControllerTest extends TestCase {
 
 		// updating sendemail only must not change sendnotif
 		$geofence = $this->pageController->updateGeofence(
-			$session['id'], $device['id'], $geofence['id'],
+			$session['id'], $device->getId(), $geofence['id'],
 			null, null, null, null, null,
 			null, null, null, null,
 			1, 'someone@example.com', null,
@@ -839,7 +840,7 @@ class PageControllerTest extends TestCase {
 		$this->assertFalse($geofence['sendnotif']);
 
 		$geofence = $this->pageController->updateGeofence(
-			$session['id'], $device['id'], $geofence['id'],
+			$session['id'], $device->getId(), $geofence['id'],
 			null, null, null, null, null,
 			null, null, null, null,
 			null, null, 1,

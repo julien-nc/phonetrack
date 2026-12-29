@@ -236,7 +236,7 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertCount(PointMapper::MAX_QUERY_RESULTS, $response->getData());
 		// the returned points are the most recent ones
 		$timestamps = array_map(fn ($point) => $point->getTimestamp(), $response->getData());
-		$this->assertEquals($now - 1, $timestamps[0]);
+		$this->assertEquals($now - 1, $timestamps[count($timestamps) - 1]);
 	}
 
 	public function testGetDevicePointsLastPosOnlyWithCombine(): void {

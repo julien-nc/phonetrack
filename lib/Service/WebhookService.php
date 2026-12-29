@@ -44,6 +44,9 @@ class WebhookService {
 		if ($url === '' || strlen($url) > self::MAX_URL_LENGTH) {
 			return false;
 		}
+		if (preg_match('/[\x00-\x1f\x7f]/', $url) === 1) {
+			return false;
+		}
 		$parts = parse_url($url);
 		if (!is_array($parts)) {
 			return false;

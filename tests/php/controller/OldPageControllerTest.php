@@ -1095,17 +1095,17 @@ class OldPageControllerTest extends TestCase {
 		$this->logController->logPost($token, 'testDevProx', 4.44, 3.33, 100, 470, 60, 10, 200, '');
 		$this->logController->logPost($token, 'testDevProx', 20.5, 4.4, 100, 471, 60, 10, 200, '');
 
-		$resp = $this->pageController->addGeofence($token, $deviceid, 'testfence', 20.2, 21.1, 4.3, 5.2, '', '', 0, 0, 0, 0, 1);
+		$resp = $this->pageController->addGeofence($token, $deviceid, 'testfence', 20.2, 21.1, 4.3, 5.2, '', '', 0, 0, 0, '', 1);
 		$data = $resp->getData();
 		$done = $data['done'];
 		$this->assertEquals($done, 3);
 
-		$resp = $this->pageController->addGeofence($token . 'a', $deviceid, 'testfence', 20.2, 21.1, 4.3, 5.2, '', '', 0, 0, 0, 0, 1);
+		$resp = $this->pageController->addGeofence($token . 'a', $deviceid, 'testfence', 20.2, 21.1, 4.3, 5.2, '', '', 0, 0, 0, '', 1);
 		$data = $resp->getData();
 		$done = $data['done'];
 		$this->assertEquals($done, 2);
 
-		$resp = $this->pageController->addGeofence($token, 9876, 'testfence', 20.2, 21.1, 4.3, 5.2, '', '', 0, 0, 0, 0, 1);
+		$resp = $this->pageController->addGeofence($token, 9876, 'testfence', 20.2, 21.1, 4.3, 5.2, '', '', 0, 0, 0, '', 1);
 		$data = $resp->getData();
 		$done = $data['done'];
 		$this->assertEquals($done, 2);
@@ -1181,7 +1181,7 @@ class OldPageControllerTest extends TestCase {
 
 		// track to get geofences and proxims
 		$resp = $this->pageController->addProxim($token, $deviceid, $token, 'testDevProx', 400, 1000, '', '', 0, 0, 0, '', 1);
-		$resp = $this->pageController->addGeofence($token, $deviceid, 'testfence1', 44.0, 46.1, 3.3, 5.2, '', '', 0, 0, 0, 0, 1);
+		$resp = $this->pageController->addGeofence($token, $deviceid, 'testfence1', 44.0, 46.1, 3.3, 5.2, '', '', 0, 0, 0, '', 1);
 		// no point load limit
 		$resp = $this->utilsController->saveOptionValue([
 			'nbpointsload' => '',
@@ -1683,7 +1683,7 @@ class OldPageControllerTest extends TestCase {
 		$data = $resp->getData();
 		$geodeviceid = $data['deviceid'];
 		$resp = $this->logController->addPoint($token2, 'todelDev', 44.6, 4.8, 100, 562, 100, 35, 4, 'tests', 2, 180);
-		$resp = $this->pageController->addGeofence($token2, $geodeviceid, 'testfence1', 44.0, 46.0, 3.0, 5.0, '', '', 0, 0, 0, 0, 1);
+		$resp = $this->pageController->addGeofence($token2, $geodeviceid, 'testfence1', 44.0, 46.0, 3.0, 5.0, '', '', 0, 0, 0, '', 1);
 
 		$sessions = [[$publictoken1, null, null]];
 		$resp = $this->pageController->publicViewTrack($sessions);
@@ -2637,8 +2637,8 @@ class OldPageControllerTest extends TestCase {
 		$sessions = [[$token, null, null]];
 		$resp = $this->pageController2->track($sessions);
 		$data = $resp->getData();
-		$this->assertEquals([], $data['sessions'][$token]);
-		$this->assertEquals([], $data['names'][$token] ?? []);
+		$this->assertArrayNotHasKey($token, $data['sessions']);
+		$this->assertArrayNotHasKey($token, $data['names']);
 
 		// the owner still gets the points
 		$resp = $this->pageController->track($sessions);

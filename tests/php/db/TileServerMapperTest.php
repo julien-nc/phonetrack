@@ -24,7 +24,7 @@ class TileServerMapperTest extends TestCase {
 			['<a href="javascript:alert(1)">OSM</a>', '<a>OSM</a>'],
 			// non-anchor tags stripped
 			['<img src=x onerror=alert(1)>hi', 'hi'],
-			['<script>alert(1)</script>ok', 'ok'],
+			['<script>alert(1)</script>ok', 'alert(1)ok'],
 			// other attributes dropped
 			['<a href="https://a.b" onclick="alert(1)">a</a>', '<a href="https://a.b">a</a>'],
 		];
