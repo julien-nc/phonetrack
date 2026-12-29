@@ -525,7 +525,7 @@ class OldPageController extends Controller {
 						  . $this->db_quote_escape_string($name) . ','
 						  . $this->db_quote_escape_string($token) . ','
 						  . $this->db_quote_escape_string($publicviewtoken) . ','
-						  . $this->db_quote_escape_string('1') . ','
+						  . $this->db_quote_escape_string('0') . ','
 						  . $this->db_quote_escape_string($this->appManager->getAppVersion(Application::APP_ID)) . '
 				);';
 			$req = $this->dbConnection->prepare($sql);

@@ -2516,6 +2516,38 @@ class OldPageControllerTest extends TestCase {
 		}
 	}
 
+	public function testOwntracksFriendsRequirePublicSessionAndSessionToken(): void {
+		$resp = $this->pageController->createSession('owntracksFriends');
+		$data = $resp->getData();
+		$token = $data['token'];
+		$this->testSessionToken = $token;
+
+		$timestamp = (new \DateTime())->getTimestamp();
+		$resp = $this->logController->addPoint($token, 'devA', 1.0, 2.0, null, $timestamp - 10, null, null, null, 'test', null, null);
+		$this->assertEquals(1, $resp->getData()['done']);
+		$resp = $this->logController->addPoint($token, 'devB', 3.0, 4.0, null, $timestamp - 10, null, null, null, 'test', null, null);
+		$this->assertEquals(1, $resp->getData()['done']);
+
+		// new sessions are not public: no friends data
+		$resp = $this->logController->logPost($token, 'devC', 5.0, 6.0, null, $timestamp, null, null, null, 'Owntracks');
+		$this->assertEquals(1, $resp->getData()['done']);
+		$this->assertEquals([], $resp->getData()['friends']);
+
+		// a public session gives friends to a device logging with the session token
+		$resp = $this->pageController->setSessionPublic($token, 1);
+		$this->assertEquals(1, $resp->getData()['done']);
+		$resp = $this->logController->logPost($token, 'devC', 5.0, 6.0, null, $timestamp, null, null, null, 'Owntracks');
+		$this->assertNotEmpty($resp->getData()['friends']);
+
+		// a share token does not give friends, even on a public session
+		$resp = $this->pageController->addUserShare($token, 'test2');
+		$this->assertEquals(1, $resp->getData()['done']);
+		$shareToken = Server::get(ShareMapper::class)->findBySessionTokenAndUser('test2', $token)->getSharetoken();
+		$resp = $this->logController->logPost($shareToken, 'devC', 5.0, 6.0, null, $timestamp, null, null, null, 'Owntracks');
+		$this->assertEquals(1, $resp->getData()['done']);
+		$this->assertEquals([], $resp->getData()['friends']);
+	}
+
 	public function testAddGeofenceRejectsInvalidWebhookUrl(): void {
 		$resp = $this->pageController->addGeofence(
 			'sometoken', 1, 'fence', 1, 2, 3, 4,

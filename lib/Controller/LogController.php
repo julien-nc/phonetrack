@@ -882,10 +882,12 @@ class LogController extends Controller {
 		}
 		try {
 			$session = $this->sessionMapper->findByToken($token);
+			$isSessionToken = true;
 		} catch (DoesNotExistException $e) {
 			try {
 				$share = $this->shareMapper->findByShareToken($token);
 				$session = $this->sessionMapper->find($share->getSessionId());
+				$isSessionToken = false;
 			} catch (DoesNotExistException $e) {
 				$result['error'] = 'wrong token';
 				$response = new JSONResponse($result, Http::STATUS_FORBIDDEN);
@@ -1013,7 +1015,9 @@ class LogController extends Controller {
 
 		$result['done'] = 1;
 
-		if ($session->getPublic() === 1 && $useragent === self::LOG_OWNTRACKS) {
+		// the OwnTracks friends response is only served to a device logging
+		// with the session token of a public session, not with a share token
+		if ($session->getPublic() === 1 && $isSessionToken && $useragent === self::LOG_OWNTRACKS) {
 			$friendSQL = '
 							SELECT p.`deviceid`, `nametoken`, `name`, `lat`, `lon`,
 								`speed`, `altitude`, `batterylevel`, `accuracy`,
@@ -1114,11 +1118,13 @@ class LogController extends Controller {
 		// check if session exists
 		try {
 			$session = $this->sessionMapper->findByToken($token);
+			$isSessionToken = true;
 		} catch (DoesNotExistException $e) {
 			// is it a share token?
 			try {
 				$share = $this->shareMapper->findByShareToken($token);
 				$session = $this->sessionMapper->find($share->getSessionId());
+				$isSessionToken = false;
 			} catch (DoesNotExistException $e) {
 				$result['error'] = 'wrong token';
 				$response = new JSONResponse($result, Http::STATUS_FORBIDDEN);
@@ -1283,7 +1289,9 @@ class LogController extends Controller {
 
 		$result['done'] = 1;
 
-		if ($session->getPublic() === 1 && $useragent === self::LOG_OWNTRACKS) {
+		// the OwnTracks friends response is only served to a device logging
+		// with the session token of a public session, not with a share token
+		if ($session->getPublic() === 1 && $isSessionToken && $useragent === self::LOG_OWNTRACKS) {
 			$friendSQL = '
 							SELECT p.`deviceid`, `nametoken`, `name`, `lat`, `lon`,
 								`speed`, `altitude`, `batterylevel`, `accuracy`,
