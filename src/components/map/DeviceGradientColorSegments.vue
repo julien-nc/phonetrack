@@ -427,7 +427,9 @@ export default {
 
 		drawLines() {
 			this.drawGhostPoints()
-			this.drawBorder()
+			if (this.border) {
+				this.drawBorder()
+			}
 			this.drawTransitionLayers()
 		},
 
