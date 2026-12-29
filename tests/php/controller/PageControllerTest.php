@@ -732,6 +732,50 @@ class PageControllerTest extends TestCase {
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
 	}
 
+	public function testSharedSessionsAreStrippedOfOwnerData(): void {
+		$session = $this->pageController->createSession('sharee-strip')->getData();
+		$device = $this->pageController->addDeviceReservation($session['id'], 'sharee-device')->getData();
+		$this->pageController->createShare($session['id'], self::USER_2);
+		$publicShare = $this->pageController->createPublicShare($session['id'])->getData();
+		$this->pageController->createGeofence(
+			$session['id'], $device['id'], 'fence',
+			1.0, 2.0, 3.0, 4.0,
+			'https://example.com/hook', null, 0, 0,
+			0, '', 0,
+		);
+
+		// the owner sees everything
+		$ownerSessions = $this->sessionService->getSessions2(self::USER_1);
+		$ownerSession = null;
+		foreach ($ownerSessions as $candidate) {
+			if ($candidate['id'] === $session['id']) {
+				$ownerSession = $candidate;
+			}
+		}
+		$this->assertNotNull($ownerSession);
+		$this->assertArrayHasKey('public_shares', $ownerSession);
+		$this->assertArrayHasKey('publicviewtoken', $ownerSession);
+		$this->assertArrayHasKey('nametoken', $ownerSession['devices'][$device['id']]);
+		$this->assertNotEmpty($ownerSession['devices'][$device['id']]['geofences']);
+
+		// the sharee only gets view data
+		$shareeSessions = $this->sessionService->getSessions2(self::USER_2);
+		$shareeSession = null;
+		foreach ($shareeSessions as $candidate) {
+			if ($candidate['name'] === 'sharee-strip') {
+				$shareeSession = $candidate;
+			}
+		}
+		$this->assertNotNull($shareeSession);
+		$this->assertEquals($session['token'], $shareeSession['token']);
+		$this->assertArrayNotHasKey('publicviewtoken', $shareeSession);
+		$this->assertArrayNotHasKey('public_shares', $shareeSession);
+		$this->assertArrayNotHasKey('nametoken', $shareeSession['devices'][$device['id']]);
+		$this->assertEquals(new \stdClass(), $shareeSession['devices'][$device['id']]['geofences']);
+		$this->assertEquals(new \stdClass(), $shareeSession['devices'][$device['id']]['proxims']);
+		$this->assertEquals('sharee-device', $shareeSession['devices'][$device['id']]['name']);
+	}
+
 	public function testUpdateDeviceRejectsInvalidColorAndShape(): void {
 		$session = $this->pageController->createSession('device-color')->getData();
 		$device = $this->pageController->addDeviceReservation($session['id'], 'color-device')->getData();

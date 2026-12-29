@@ -232,7 +232,10 @@ class OldPageController extends Controller {
 			if (array_key_exists($dbuserId, $ncUserList)) {
 				$userNameDisplay = $ncUserList[$dbuserId];
 			}
-			$devices = $this->sessionService->getDevices($dbSessionToken);
+			// a sharee only gets view access: no name token, no alert configuration
+			$devices = array_map(static function (array $dev): array {
+				return [$dev[0], $dev[1], $dev[2], $dev[3], null, [], [], $dev[7]];
+			}, $this->sessionService->getDevices($dbSessionToken));
 			$sessions[] = [$dbname, $dbsharetoken, $userNameDisplay, $devices];
 		}
 

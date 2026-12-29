@@ -1189,6 +1189,16 @@ class SessionService {
 			$json = $this->serializeSession($session);
 			$json['token'] = $sessionTokenToShareToken[$json['token']];
 			unset($json['shares']);
+			// a sharee only gets view access: no public view token, no public
+			// share tokens, no device name token and no alert configuration
+			unset($json['publicviewtoken'], $json['public_shares']);
+			if (is_array($json['devices'])) {
+				foreach ($json['devices'] as $deviceId => $device) {
+					unset($json['devices'][$deviceId]['nametoken']);
+					$json['devices'][$deviceId]['geofences'] = new stdClass();
+					$json['devices'][$deviceId]['proxims'] = new stdClass();
+				}
+			}
 			return $json;
 		}, $sharedSessions);
 
