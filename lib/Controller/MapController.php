@@ -55,7 +55,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('Raster tile not found', ['exception' => $e]);
-			return new DataDisplayResponse($e->getMessage(), Http::STATUS_NOT_FOUND);
+			return new DataDisplayResponse('not found', Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -73,7 +73,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('Terrain tiles.json not found', ['exception' => $e]);
-			return new JSONResponse(['exception' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new JSONResponse(['exception' => 'not found'], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -97,7 +97,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('Terrain tile not found', ['exception' => $e]);
-			return new DataDisplayResponse($e->getMessage(), Http::STATUS_NOT_FOUND);
+			return new DataDisplayResponse('not found', Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -115,7 +115,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('Style not found', ['exception' => $e]);
-			return new JSONResponse(['exception' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new JSONResponse(['exception' => 'not found'], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -137,7 +137,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('Font not found', ['exception' => $e]);
-			return new JSONResponse(['exception' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new JSONResponse(['exception' => 'not found'], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -155,7 +155,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('Tiles not found', ['exception' => $e]);
-			return new JSONResponse(['exception' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new JSONResponse(['exception' => 'not found'], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -211,7 +211,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('Tile not found', ['exception' => $e]);
-			return new JSONResponse(['exception' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new JSONResponse(['exception' => 'not found'], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -294,7 +294,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('Sprite not found', ['exception' => $e]);
-			return new JSONResponse(['exception' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new JSONResponse(['exception' => 'not found'], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -316,7 +316,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('Resource not found', ['exception' => $e]);
-			return new JSONResponse(['exception' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new JSONResponse(['exception' => 'not found'], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -333,7 +333,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('OpenFreeMap style not found', ['exception' => $e]);
-			return new JSONResponse(['exception' => $e->getMessage()], Http::STATUS_NOT_FOUND);
+			return new JSONResponse(['exception' => 'not found'], Http::STATUS_NOT_FOUND);
 		}
 	}
 
@@ -355,7 +355,7 @@ class MapController extends Controller {
 			return $response;
 		} catch (Exception|Throwable $e) {
 			$this->logger->debug('OpenFreeMap resource not found', ['exception' => $e]);
-			return new DataDisplayResponse($e->getMessage(), Http::STATUS_NOT_FOUND);
+			return new DataDisplayResponse('not found', Http::STATUS_NOT_FOUND);
 		}
 	}
 
