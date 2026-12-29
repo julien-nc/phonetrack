@@ -51,6 +51,9 @@ export default {
 	},
 
 	methods: {
+		getArrowsSourceId() {
+			return this.layerId
+		},
 		bringArrowsToTop() {
 			console.debug('[phonetrack] bring device ARROWS to top', String(this.device.id))
 			if (this.map.getLayer(this.layerId + '-arrows')) {
@@ -66,7 +69,7 @@ export default {
 			this.map.addLayer({
 				id: this.layerId + '-arrows',
 				type: 'symbol',
-				source: this.layerId,
+				source: this.getArrowsSourceId(),
 				paint: {},
 				layout: {
 					'symbol-placement': 'line',

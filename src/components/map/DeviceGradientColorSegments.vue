@@ -128,6 +128,10 @@ export default {
 			return this.layerId + '-border'
 		},
 
+		arrowsSourceId() {
+			return this.layerId + '-arrows-src'
+		},
+
 		onTop() {
 			return this.device.onTop
 		},
@@ -202,6 +206,23 @@ export default {
 				],
 			}
 		},
+
+		// the arrows layer needs whole-segment geometry like the single color component:
+		// symbol placement is per feature, so per-pair color transition features would
+		// reset the arrow spacing at each point pair
+		arrowsGeojsonData() {
+			return {
+				type: 'FeatureCollection',
+				features: getCutPointSegments(this.filteredPoints, this.cutDistance, this.cutTime)
+					.map(segment => ({
+						type: 'Feature',
+						geometry: {
+							coordinates: segment.map(p => [p.lon, p.lat]),
+							type: 'LineString',
+						},
+					})),
+			}
+		},
 	},
 
 	watch: {
@@ -213,6 +234,7 @@ export default {
 
 		deviceGeojsonData() {
 			this.map.getSource(this.layerId)?.setData(this.deviceGeojsonData)
+			this.map.getSource(this.arrowsSourceId)?.setData(this.arrowsGeojsonData)
 			this.updateTransitions()
 		},
 
@@ -257,6 +279,9 @@ export default {
 	},
 
 	methods: {
+		getArrowsSourceId() {
+			return this.arrowsSourceId
+		},
 		bringToTop() {
 			console.debug('[phonetrack] bring device to top', String(this.device.id))
 			if (this.map.getLayer(this.borderLayerId)) {
@@ -304,6 +329,9 @@ export default {
 			this.removeLines()
 			if (this.map.getSource(this.layerId)) {
 				this.map.removeSource(this.layerId)
+			}
+			if (this.map.getSource(this.arrowsSourceId)) {
+				this.map.removeSource(this.arrowsSourceId)
 			}
 		},
 
@@ -392,6 +420,8 @@ export default {
 					this.addTransitionLayer(key)
 				}
 			})
+			// transition layers were added on top of the arrows layer
+			this.bringArrowsToTop()
 		},
 
 		addTransitionLayer(ciKey) {
@@ -438,6 +468,10 @@ export default {
 				type: 'geojson',
 				lineMetrics: true,
 				data: this.deviceGeojsonData,
+			})
+			this.map.addSource(this.arrowsSourceId, {
+				type: 'geojson',
+				data: this.arrowsGeojsonData,
 			})
 			if (this.device.lineEnabled) {
 				this.drawLines()
