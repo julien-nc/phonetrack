@@ -11,6 +11,7 @@ namespace OCA\PhoneTrack\Controller;
 use DateTime;
 use OCA\PhoneTrack\Activity\ActivityManager;
 use OCA\PhoneTrack\AppInfo\Application;
+use OCA\PhoneTrack\Db\PointMapper;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\TileServerMapper;
 use OCA\PhoneTrack\Service\LeafletService;
@@ -1787,6 +1788,11 @@ class OldPageController extends Controller {
 			if (count($session) > 3) {
 				$nbPointsLoad = $session[3];
 			}
+			// the value is visitor-controlled, it must not remove the LIMIT
+			if (!is_numeric($nbPointsLoad)) {
+				$nbPointsLoad = 1000;
+			}
+			$nbPointsLoad = min(max(1, (int)$nbPointsLoad), PointMapper::MAX_QUERY_RESULTS);
 			$lastposonly = 0;
 			$geofencify = 0;
 
@@ -3770,8 +3776,10 @@ class OldPageController extends Controller {
 			$sqlLimit = '';
 			if (intval($dbLastPosOnly) === 1) {
 				$sqlLimit = 'LIMIT 1';
-			} elseif (is_numeric($limit)) {
-				$sqlLimit = 'LIMIT ' . intval($limit);
+			} else {
+				// the limit is visitor-controlled, it must not be unbounded
+				$limit ??= 1000;
+				$sqlLimit = 'LIMIT ' . min(max(1, $limit), PointMapper::MAX_QUERY_RESULTS);
 			}
 			$sqlget = '
 				SELECT lat, lon, timestamp, batterylevel, useragent,

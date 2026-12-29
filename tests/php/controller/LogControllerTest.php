@@ -269,4 +269,11 @@ class LogControllerTest extends TestCase {
 
 		$this->addToAssertionCount(1);
 	}
+
+	public function testLogPostMultipleRejectsTooManyPoints(): void {
+		$points = array_fill(0, PointMapper::MAX_QUERY_RESULTS + 1, [1, 2, 3, null, null, null, null, null, null, null]);
+		$response = $this->logController->logPostMultiple('sometoken', 'somedevice', $points);
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertEquals(0, $response->getData()['done']);
+	}
 }

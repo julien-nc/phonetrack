@@ -1101,6 +1101,10 @@ class LogController extends Controller {
 			'done' => 0,
 			'friends' => [],
 		];
+		if (count($points) > PointMapper::MAX_QUERY_RESULTS) {
+			$result['error'] = 'too many points in one request';
+			return new JSONResponse($result, Http::STATUS_BAD_REQUEST);
+		}
 		if ($devicename === '' || $token === '') {
 			$result['error'] = 'wrong token';
 			$response = new JSONResponse($result, Http::STATUS_FORBIDDEN);

@@ -21,6 +21,12 @@ use PDO;
  */
 class PointMapper extends QBMapper {
 
+	/**
+	 * Upper bound of any point query, the value comes from request
+	 * parameters on public endpoints and must not be unbounded.
+	 */
+	public const MAX_QUERY_RESULTS = 10000;
+
 	public function __construct(IDBConnection $db) {
 		parent::__construct($db, 'phonetrack_points', Point::class);
 	}
@@ -178,7 +184,7 @@ class PointMapper extends QBMapper {
 		$qb->orderBy('timestamp', 'DESC');
 		// maxPoints can be 0 when the frontend setting is empty,
 		// a limit of 0 would silently return no point at all
-		$qb->setMaxResults(max(1, $maxPoints));
+		$qb->setMaxResults(min(max(1, $maxPoints), self::MAX_QUERY_RESULTS));
 
 		return array_reverse($this->findEntities($qb));
 	}

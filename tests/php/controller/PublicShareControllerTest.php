@@ -213,6 +213,32 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertEquals([$ts2], $timestamps);
 	}
 
+	public function testGetDevicePointsMaxPointsIsCapped(): void {
+		$now = time();
+		[$session, $device] = $this->createSessionWithDevice('pubshare-maxpoints-cap-test');
+
+		$nbPoints = PointMapper::MAX_QUERY_RESULTS + 1;
+		$points = [];
+		for ($i = 0; $i < $nbPoints; $i++) {
+			$points[] = [
+				$device->getId(), $now - $nbPoints + $i, 47.0 + $i / 100000, -2.0,
+				null, null, null, null, 'test', null, null,
+			];
+		}
+		$this->pointMapper->storePoints(array_slice($points, 0, 5000));
+		$this->pointMapper->storePoints(array_slice($points, 5000));
+
+		$share = $this->createShare($session, []);
+
+		// an unbounded visitor-provided limit must not return more than the cap
+		$response = $this->publicShareController->getDevicePoints($share->getSharetoken(), $device->getId(), 999999999);
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$this->assertCount(PointMapper::MAX_QUERY_RESULTS, $response->getData());
+		// the returned points are the most recent ones
+		$timestamps = array_map(fn ($point) => $point->getTimestamp(), $response->getData());
+		$this->assertEquals($now - 1, $timestamps[0]);
+	}
+
 	public function testGetDevicePointsLastPosOnlyWithCombine(): void {
 		$now = time();
 		[$session, $device] = $this->createSessionWithDevice('pubshare-lastposonly-combine-test');
