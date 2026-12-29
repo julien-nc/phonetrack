@@ -18,20 +18,42 @@ use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\DB\Exception;
+use OCP\ICache;
+use OCP\ICacheFactory;
 use OCP\IRequest;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
 class MapController extends Controller {
 
+	/**
+	 * Maximum number of Nominatim searches per user and minute, the public
+	 * OSM Nominatim server rate-limits by IP and will ban abusers.
+	 */
+	private const MAX_NOMINATIM_SEARCHES_PER_MINUTE = 30;
+
 	public function __construct(
 		$appName,
 		IRequest $request,
 		private MapService $mapService,
 		private LoggerInterface $logger,
+		ICacheFactory $cacheFactory,
 		private ?string $userId,
 	) {
 		parent::__construct($appName, $request);
+		$this->searchThrottleCache = $cacheFactory->createLocal('phonetrack_nominatim');
+	}
+
+	private ICache $searchThrottleCache;
+
+	private function canSearchNominatim(): bool {
+		$key = 'nominatim-' . ($this->userId ?? 'anon');
+		$count = (int)$this->searchThrottleCache->get($key);
+		if ($count >= self::MAX_NOMINATIM_SEARCHES_PER_MINUTE) {
+			return false;
+		}
+		$this->searchThrottleCache->set($key, $count + 1, 60);
+		return true;
 	}
 
 	/**
@@ -374,6 +396,9 @@ class MapController extends Controller {
 		string $q, string $rformat = 'json', ?int $polygon_geojson = null, ?int $addressdetails = null,
 		?int $namedetails = null, ?int $extratags = null, int $limit = 10,
 	): DataResponse {
+		if (!$this->canSearchNominatim()) {
+			return new DataResponse(['error' => 'too many searches'], Http::STATUS_TOO_MANY_REQUESTS);
+		}
 		$extraParams = [
 			'polygon_geojson' => $polygon_geojson,
 			'addressdetails' => $addressdetails,

@@ -142,7 +142,6 @@ class OldPageController extends Controller {
 			'vue_index_url' => $this->url->linkToRouteAbsolute(Application::APP_ID . '.Page.index')
 		];
 		$response = new TemplateResponse(Application::APP_ID, 'main', $params);
-		$response->addHeader('Access-Control-Allow-Origin', '*');
 		$csp = new ContentSecurityPolicy();
 		$csp
 		//			->allowInlineStyle(true)
