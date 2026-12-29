@@ -213,7 +213,6 @@ class OldPageController extends Controller {
 			];
 		}
 
-		$ncUserList = $this->sessionService->getUserList();
 		// sessions shared with current user
 		$sqlgetshares = '
 			SELECT session_token, sharetoken
@@ -227,10 +226,8 @@ class OldPageController extends Controller {
 			$sessionInfo = $this->getSessionInfo($dbSessionToken);
 			$dbname = $sessionInfo['name'];
 			$dbuserId = $sessionInfo['user'];
-			$userNameDisplay = $dbuserId;
-			if (array_key_exists($dbuserId, $ncUserList)) {
-				$userNameDisplay = $ncUserList[$dbuserId];
-			}
+			$owner = $this->userManager->get($dbuserId);
+			$userNameDisplay = $owner !== null ? $owner->getDisplayName() : $dbuserId;
 			// a sharee only gets view access: no name token, no alert configuration
 			$devices = array_map(static function (array $dev): array {
 				return [$dev[0], $dev[1], $dev[2], $dev[3], null, [], [], $dev[7]];
@@ -2583,13 +2580,7 @@ class OldPageController extends Controller {
 	public function addUserShare($token, $userId) {
 		$ok = 0;
 		// check if userId exists
-		$userIds = [];
-		foreach ($this->userManager->search('') as $u) {
-			if ($u->getUID() !== $this->userId) {
-				array_push($userIds, $u->getUID());
-			}
-		}
-		if ($userId !== '' && in_array($userId, $userIds)) {
+		if ($userId !== '' && $this->userManager->get($userId) !== null) {
 			// check if session exists and owned by current user
 			$sqlchk = '
 				SELECT name, token, id
@@ -3453,13 +3444,6 @@ class OldPageController extends Controller {
 
 		return new DataResponse([
 			'done' => $ok
-		]);
-	}
-
-	#[NoAdminRequired]
-	public function getUserList() {
-		return new DataResponse([
-			'users' => $this->sessionService->getUserList($this->userId),
 		]);
 	}
 

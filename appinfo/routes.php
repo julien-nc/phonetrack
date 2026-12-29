@@ -107,7 +107,6 @@ return [
 		['name' => 'oldPage#deleteProxim', 'url' => '/deleteProxim', 'verb' => 'POST'],
 		['name' => 'oldPage#export', 'url' => '/export', 'verb' => 'POST'],
 		['name' => 'oldPage#deleteDevice', 'url' => '/deleteDevice', 'verb' => 'POST'],
-		['name' => 'oldPage#getUserList', 'url' => '/getUserList', 'verb' => 'POST'],
 
 		['name' => 'utils#oldAddTileServer', 'url' => '/old/addTileServer', 'verb' => 'POST'],
 		['name' => 'utils#oldDeleteTileServer', 'url' => '/old/deleteTileServer', 'verb' => 'POST'],

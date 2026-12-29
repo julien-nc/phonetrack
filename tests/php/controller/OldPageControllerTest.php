@@ -1218,12 +1218,6 @@ class OldPageControllerTest extends TestCase {
 
 		$resp = $this->pageController->deleteDevice($token, $deviceidProx);
 
-		// USER LIST
-		$resp = $this->pageController->getUserList();
-		$data = $resp->getData();
-		$users = $data['users'];
-		$this->assertEquals(true, count($users) > 0);
-
 		// TRACK
 		$resp = $this->utilsController->saveOptionValue([
 			'applyfilters' => 'false',

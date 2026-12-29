@@ -937,9 +937,8 @@ class SessionService {
 	 * with whom is this session shared ?
 	 */
 	public function getUserShares(string $sessionId): array {
-		$ncUserList = $this->getUserList();
-		$sharesToDelete = [];
 		$sharedWith = [];
+		$sharesToDelete = [];
 		$sqlchk = '
 			SELECT username
 			FROM *PREFIX*phonetrack_shares
@@ -948,9 +947,9 @@ class SessionService {
 		$res = $req->execute();
 		while ($row = $res->fetch()) {
 			$userId = $row['username'];
-			if (array_key_exists($userId, $ncUserList)) {
-				$userName = $ncUserList[$userId];
-				$sharedWith[$userId] = $userName;
+			$user = $this->userManager->get($userId);
+			if ($user !== null) {
+				$sharedWith[$userId] = $user->getDisplayName();
 			} else {
 				$sharesToDelete[] = $userId;
 			}
@@ -1045,19 +1044,6 @@ class SessionService {
 		$res->closeCursor();
 
 		return $devices;
-	}
-
-	public function getUserList(?string $currentUserId = null): array {
-		$userNames = [];
-		try {
-			foreach ($this->userManager->search('') as $u) {
-				if ($currentUserId === null || $u->getUID() !== $currentUserId) {
-					$userNames[$u->getUID()] = $u->getDisplayName();
-				}
-			}
-		} catch (\Throwable $t) {
-		}
-		return $userNames;
 	}
 
 	public function getGeofences(int $deviceId): array {

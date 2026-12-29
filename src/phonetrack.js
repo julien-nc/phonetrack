@@ -46,7 +46,7 @@ import {
 import axios, { isCancel } from '@nextcloud/axios'
 import { getDialogBuilder, getFilePickerBuilder, showMessage } from '@nextcloud/dialogs'
 
-import { generateUrl, imagePath } from '@nextcloud/router'
+import { generateOcsUrl, generateUrl, imagePath } from '@nextcloud/router'
 
 import { escapeHtml } from './utils.js'
 
@@ -4829,38 +4829,43 @@ if (typeof L.Control.Elevation === 'function') {
 		})
 	}
 
-	function addUserAutocompletion() {
-		const req = {}
-		const url = generateUrl('/apps/phonetrack/getUserList')
-		axios.post(url, req).then((response) => {
-			phonetrack.userIdName = response.data.users
+	function addUserAutocompletion(input) {
+		// search sharees with the core autocomplete API, it respects the
+		// instance sharing restrictions (restricted groups, hidden users, ...)
+		const search = $(input).val() ?? ''
+		if (search === '') {
+			return
+		}
+		const url = generateOcsUrl('core/autocomplete/get', 2).replace(/\/$/, '')
+		axios.get(url, {
+			params: {
+				format: 'json',
+				search,
+				itemType: ' ',
+				itemId: ' ',
+				shareTypes: [0],
+			},
+		}).then((response) => {
+			phonetrack.userIdName = {}
 			phonetrack.shareInputToId = {}
-			const nameList = []
-			let name, complString
-			for (const id in response.data.users) {
-				name = escapeHtml(response.data.users[id])
-				if (id !== name) {
-					complString = name + ' (' + id + ')'
-					nameList.push(complString)
-					phonetrack.shareInputToId[complString] = id
-					phonetrack.shareInputToId[id] = id
-				} else {
-					nameList.push(name)
-					phonetrack.shareInputToId[name] = id
-				}
+			const options = []
+			for (const s of response.data.ocs.data) {
+				const id = s.id
+				const name = s.label
+				phonetrack.userIdName[id] = name
+				const label = id !== name ? name + ' (' + id + ')' : name
+				phonetrack.shareInputToId[label] = id
+				phonetrack.shareInputToId[id] = id
+				options.push('<option value="' + escapeHtml(label) + '"></option>')
 			}
-			/*
-			$(input).autocomplete({
-				source: nameList,
-			}).data('ui-autocomplete')._renderItem = function(ul, item) {
-				const iconClass = 'icon-user'
-				const listItem = $('<li></li>')
-					.data('item.autocomplete', item)
-					.append('<a class="shareCompleteLink"><button class="shareCompleteIcon ' + iconClass + '"></button> ' + item.label + '</a>')
-					.appendTo(ul)
-				return listItem
+			let datalistId = $(input).attr('data-shareeslist')
+			if (!datalistId) {
+				datalistId = 'shareesDatalist' + Math.floor(Math.random() * 100000000)
+				$(input).attr('data-shareeslist', datalistId)
+				$(input).attr('list', datalistId)
+				$('<datalist id="' + datalistId + '"></datalist>').insertAfter(input)
 			}
-			*/
+			$('#' + datalistId).html(options.join(''))
 		}).catch((error) => {
 			console.error(error)
 			showMessage(t('phonetrack', 'Failed to contact server to get user list'))
@@ -6238,6 +6243,8 @@ if (typeof L.Control.Elevation === 'function') {
 					userName = phonetrack.userIdName[userId]
 					addUserShareDb(token, userId, userName)
 				}
+			} else {
+				addUserAutocompletion($(this))
 			}
 		})
 
