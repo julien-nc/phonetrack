@@ -319,12 +319,25 @@ class MapService {
 	}
 
 	/**
+	 * The request may carry the user's own key. When it does not, the admin
+	 * key is used server-side only, so it is never exposed to the browser.
+	 */
+	private function resolveMaptilerKey(?string $key): ?string {
+		if ($key !== null && $key !== '') {
+			return $key;
+		}
+		$adminKey = $this->appConfig->getValueString(Application::APP_ID, 'maptiler_api_key', lazy: true);
+		return $adminKey !== '' ? $adminKey : null;
+	}
+
+	/**
 	 * @param string $version
 	 * @param string|null $key
 	 * @return array
 	 * @throws Exception
 	 */
 	public function getMapTilerStyle(string $version, ?string $key = null): array {
+		$key = $this->resolveMaptilerKey($key);
 		$url = 'https://api.maptiler.com/maps/' . $version . '/style.json';
 		if ($key !== null) {
 			$url .= '?key=' . $key;
@@ -353,6 +366,7 @@ class MapService {
 	 * @throws Exception
 	 */
 	public function getMapTilerFont(string $fontstack, string $range, ?string $key = null): array {
+		$key = $this->resolveMaptilerKey($key);
 		// https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=' + apiKey
 		$url = 'https://api.maptiler.com/fonts/' . $fontstack . '/' . $range . '.pbf';
 		if ($key !== null) {
@@ -379,6 +393,7 @@ class MapService {
 	 * @throws Exception
 	 */
 	public function getMapTilerTiles(string $version, ?string $key = null): array {
+		$key = $this->resolveMaptilerKey($key);
 		$url = 'https://api.maptiler.com/tiles/' . $version . '/tiles.json';
 		if ($key !== null) {
 			$url .= '?key=' . $key;
@@ -407,6 +422,7 @@ class MapService {
 	 * @throws Exception
 	 */
 	public function getMapTilerTile(string $version, int $x, int $y, int $z, string $ext = '', ?string $key = null): array {
+		$key = $this->resolveMaptilerKey($key);
 		$url = 'https://api.maptiler.com/tiles/' . $version . '/' . $z . '/' . $x . '/' . $y;
 		if ($ext !== '') {
 			$url .= '.' . $ext;

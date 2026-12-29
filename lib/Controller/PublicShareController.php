@@ -86,7 +86,6 @@ class PublicShareController extends Controller {
 			}
 		}
 
-		$adminMaptilerApiKey = $this->appConfig->getValueString(Application::APP_ID, 'maptiler_api_key', lazy: true);
 		$extraTileServers = array_merge(
 			$this->tileServerMapper->getTileServersOfUser($session->getUser()),
 			$this->tileServerMapper->getTileServersOfUser(null),
@@ -97,10 +96,14 @@ class PublicShareController extends Controller {
 			$tileServer->setUserId(null);
 		}
 		$settings = [
-			'maptiler_api_key' => $adminMaptilerApiKey,
+			// the admin key is used server-side by the proxy routes,
+			// it is never exposed on a page an anonymous visitor can read
+			'maptiler_api_key' => '',
+			'has_maptiler_api_key' => false,
 			'proxy_osm' => false,
-			// public visitors load tiles directly, so the terrain server URL is exposed
-			'terrain_tile_server' => $this->appConfig->getValueString(Application::APP_ID, 'terrain_tile_server', lazy: true),
+			// the terrain tile server URL may contain credentials,
+			// public visitors fall back to the public elevation tiles
+			'terrain_tile_server' => '',
 			'app_version' => $this->appConfig->getValueString(Application::APP_ID, 'installed_version'),
 			'refresh_duration' => 125,
 			'extra_tile_servers' => $extraTileServers,

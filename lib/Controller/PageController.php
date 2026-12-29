@@ -82,8 +82,16 @@ class PageController extends Controller {
 	public function index(): TemplateResponse {
 		$settings = $this->toolsService->getOptionsValues($this->userId);
 		$adminMaptilerApiKey = $this->appConfig->getValueString(Application::APP_ID, 'maptiler_api_key', lazy: true);
-		$maptilerApiKey = $this->toolsService->getEncryptedUserValue($this->userId, 'maptiler_api_key') ?: $adminMaptilerApiKey;
+		$maptilerApiKey = $this->toolsService->getEncryptedUserValue($this->userId, 'maptiler_api_key');
+		$adminProxyOsm = $this->appConfig->getValueString(Application::APP_ID, 'proxy_osm', '1', lazy: true) === '1';
+		if ($maptilerApiKey === '') {
+			// when tiles are proxied, the admin key is used server-side
+			// and must not be sent to the browser
+			$maptilerApiKey = $adminProxyOsm ? '' : $adminMaptilerApiKey;
+		}
 		$settings['maptiler_api_key'] = $maptilerApiKey;
+		$settings['has_maptiler_api_key'] = $maptilerApiKey !== ''
+			|| ($adminProxyOsm && $adminMaptilerApiKey !== '');
 
 		$adminProxyOsm = $this->appConfig->getValueString(Application::APP_ID, 'proxy_osm', '1', lazy: true) === '1';
 		// the terrain tile server URL may contain credentials:

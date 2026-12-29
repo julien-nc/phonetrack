@@ -346,7 +346,10 @@ export default {
 
 		initMap() {
 			const apiKey = this.settings.maptiler_api_key
-			const isApiKeySet = apiKey && !apiKey.startsWith('get_your_own')
+			// the admin key is resolved server-side by the proxy routes when
+			// tiles are proxied, the browser only needs to know that it exists
+			const isApiKeySet = (apiKey && !apiKey.startsWith('get_your_own'))
+				|| this.settings.has_maptiler_api_key === true
 			// default vector style, available without any API key
 			this.defaultStyleKey = isApiKeySet ? 'streets' : 'openfreemapLiberty'
 			// tile servers and styles
