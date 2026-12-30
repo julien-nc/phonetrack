@@ -19,7 +19,9 @@ use OCA\PhoneTrack\Db\PublicShareMapper;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\ShareMapper;
 use OCA\PhoneTrack\Db\TileServerMapper;
+use OCA\PhoneTrack\Exceptions\QuotaExceededException;
 use OCA\PhoneTrack\Service\ImportGpxService;
+use OCA\PhoneTrack\Service\QuotaService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
@@ -181,6 +183,7 @@ class OldPageControllerTest extends TestCase {
 			$this->activityManager,
 			Server::get(SessionMapper::class),
 			$this->sessionService,
+			Server::get(QuotaService::class),
 			Server::get(IDBConnection::class),
 			Server::get(IRootFolder::class),
 			Server::get(IAppManager::class),
@@ -199,6 +202,7 @@ class OldPageControllerTest extends TestCase {
 			$this->activityManager,
 			Server::get(SessionMapper::class),
 			$this->sessionService,
+			Server::get(QuotaService::class),
 			Server::get(IDBConnection::class),
 			Server::get(IRootFolder::class),
 			Server::get(IAppManager::class),
@@ -228,6 +232,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
 			Server::get(WebhookService::class),
+			Server::get(QuotaService::class),
 			Server::get(ICacheFactory::class),
 			'test'
 		);
@@ -253,6 +258,7 @@ class OldPageControllerTest extends TestCase {
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
 			Server::get(WebhookService::class),
+			Server::get(QuotaService::class),
 			Server::get(ICacheFactory::class),
 			'test2'
 		);
@@ -388,6 +394,70 @@ class OldPageControllerTest extends TestCase {
 
 		$resp = $this->utilsController->deleteOptionsValues();
 		$this->appConfig->setValueInt(Application::APP_ID, 'pointQuota', $oldQuota, lazy: true);
+	}
+
+	public function testImportIsSubjectToThePointQuota(): void {
+		$oldQuota = $this->appConfig->getValueInt(Application::APP_ID, 'pointQuota', 0, lazy: true);
+		$this->appConfig->setValueInt(Application::APP_ID, 'pointQuota', 3, lazy: true);
+		$userFolder = Server::get(IRootFolder::class)->getUserFolder('test');
+		$pointMapper = Server::get(PointMapper::class);
+		$sessionMapper = Server::get(SessionMapper::class);
+
+		$points = '';
+		for ($i = 0; $i < 5; $i++) {
+			$points .= '<trkpt lat="1.0" lon="2.0"><time>2024-01-01T00:00:0' . $i . 'Z</time></trkpt>';
+		}
+		$userFolder->newFile('/quotaImport.gpx')->putContent('<gpx version="1.1"><trk><name>imported</name><trkseg>' . $points . '</trkseg></trk></gpx>');
+
+		try {
+			// an existing session holding the 3 oldest points of the user
+			$resp = $this->pageController->createSession('quotaImportOld');
+			$oldToken = $resp->getData()['token'];
+			$this->testSessionToken5 = $oldToken;
+			$timestamp = (new \DateTime())->getTimestamp();
+			for ($i = 0; $i < 3; $i++) {
+				$resp = $this->logController->addPoint($oldToken, 'olddev', 1.0, 2.0, null, $timestamp - 100 + $i, null, null, null, 'test', null, null);
+				$this->assertEquals(1, $resp->getData()['done']);
+			}
+			$oldDeviceId = (int)$resp->getData()['deviceid'];
+			$importedSessionExists = static function () use ($sessionMapper): bool {
+				try {
+					$sessionMapper->getUserSessionByName('test', 'quotaImport');
+					return true;
+				} catch (\OCP\AppFramework\Db\DoesNotExistException) {
+					return false;
+				}
+			};
+
+			// the user blocks new points: both import paths are refused and leave nothing behind
+			$this->utilsController->saveOptionValue(['quotareached' => 'block']);
+			try {
+				$this->sessionService->importSession('test', '/quotaImport.gpx');
+				$this->fail('The import should have been refused');
+			} catch (QuotaExceededException) {
+				$this->addToAssertionCount(1);
+			}
+			$this->assertFalse($importedSessionExists());
+			$this->assertEquals(3, $pointMapper->countPointsPerUser('test'));
+
+			$resp = $this->pageController->importSession('/quotaImport.gpx');
+			$this->assertEquals(7, $resp->getData()['done']);
+			$this->assertFalse($importedSessionExists());
+			$this->assertEquals(3, $pointMapper->countPointsPerUser('test'));
+
+			// the user deletes their oldest points instead: the import makes room for its own points
+			$this->utilsController->saveOptionValue(['quotareached' => 'rotateglob']);
+			$session = $this->sessionService->importSession('test', '/quotaImport.gpx');
+			$this->testSessionToken4 = $session->getToken();
+			$devices = $this->deviceMapper->findBySessionId($session->getId());
+			$this->assertCount(1, $devices);
+			$this->assertEquals(5, $this->deviceMapper->countPointsPerDevice($devices[0]->getId()));
+			$this->assertEquals(0, $this->deviceMapper->countPointsPerDevice($oldDeviceId));
+		} finally {
+			$this->utilsController->deleteOptionsValues();
+			$this->appConfig->setValueInt(Application::APP_ID, 'pointQuota', $oldQuota, lazy: true);
+			$userFolder->get('/quotaImport.gpx')->delete();
+		}
 	}
 
 	public function testUtils() {

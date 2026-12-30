@@ -14,7 +14,9 @@ use OCA\PhoneTrack\AppInfo\Application;
 use OCA\PhoneTrack\Db\PointMapper;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\TileServerMapper;
+use OCA\PhoneTrack\Exceptions\QuotaExceededException;
 use OCA\PhoneTrack\Service\LeafletService;
+use OCA\PhoneTrack\Service\QuotaService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\WebhookService;
@@ -64,6 +66,7 @@ class OldPageController extends Controller {
 		private ActivityManager $activityManager,
 		private SessionMapper $sessionMapper,
 		private SessionService $sessionService,
+		private QuotaService $quotaService,
 		private IDBConnection $dbConnection,
 		private IRootFolder $root,
 		private IAppManager $appManager,
@@ -2252,39 +2255,44 @@ class OldPageController extends Controller {
 		if ($userFolder->nodeExists($cleanPath)) {
 			$file = $userFolder->get($cleanPath);
 			if ($file instanceof File && $file->isReadable()) {
-				if (str_ends_with($file->getName(), '.gpx') || str_ends_with($file->getName(), '.GPX')) {
-					$sessionName = str_replace(['.gpx', '.GPX'], '', $file->getName());
-					$res = $this->createSession($sessionName);
-					$response = $res->getData();
-					if ($response['done'] === 1) {
-						$token = $response['token'];
-						$publicViewToken = $response['publicviewtoken'];
-						$done = $this->readGpxImportPoints($file, $token);
-					} else {
-						$done = 2;
+				try {
+					if (str_ends_with($file->getName(), '.gpx') || str_ends_with($file->getName(), '.GPX')) {
+						$sessionName = str_replace(['.gpx', '.GPX'], '', $file->getName());
+						$res = $this->createSession($sessionName);
+						$response = $res->getData();
+						if ($response['done'] === 1) {
+							$token = $response['token'];
+							$publicViewToken = $response['publicviewtoken'];
+							$done = $this->readGpxImportPoints($file, $token);
+						} else {
+							$done = 2;
+						}
+					} elseif (str_ends_with($file->getName(), '.kml') || str_ends_with($file->getName(), '.KML')) {
+						$sessionName = str_replace(['.kml', '.KML'], '', $file->getName());
+						$res = $this->createSession($sessionName);
+						$response = $res->getData();
+						if ($response['done'] === 1) {
+							$token = $response['token'];
+							$publicViewToken = $response['publicviewtoken'];
+							$done = $this->readKmlImportPoints($file, $token);
+						} else {
+							$done = 2;
+						}
+					} elseif (str_ends_with($file->getName(), '.json') || str_ends_with($file->getName(), '.JSON')) {
+						$sessionName = str_replace(['.json', '.JSON'], '', $file->getName());
+						$res = $this->createSession($sessionName);
+						$response = $res->getData();
+						if ($response['done'] === 1) {
+							$token = $response['token'];
+							$publicViewToken = $response['publicviewtoken'];
+							$done = $this->readJsonImportPoints($file, $token);
+						} else {
+							$done = 2;
+						}
 					}
-				} elseif (str_ends_with($file->getName(), '.kml') || str_ends_with($file->getName(), '.KML')) {
-					$sessionName = str_replace(['.kml', '.KML'], '', $file->getName());
-					$res = $this->createSession($sessionName);
-					$response = $res->getData();
-					if ($response['done'] === 1) {
-						$token = $response['token'];
-						$publicViewToken = $response['publicviewtoken'];
-						$done = $this->readKmlImportPoints($file, $token);
-					} else {
-						$done = 2;
-					}
-				} elseif (str_ends_with($file->getName(), '.json') || str_ends_with($file->getName(), '.JSON')) {
-					$sessionName = str_replace(['.json', '.JSON'], '', $file->getName());
-					$res = $this->createSession($sessionName);
-					$response = $res->getData();
-					if ($response['done'] === 1) {
-						$token = $response['token'];
-						$publicViewToken = $response['publicviewtoken'];
-						$done = $this->readJsonImportPoints($file, $token);
-					} else {
-						$done = 2;
-					}
+				} catch (QuotaExceededException $e) {
+					// the session is deleted below, like after any other import failure
+					$done = 7;
 				}
 			} else {
 				$done = 3;
@@ -2391,19 +2399,23 @@ class OldPageController extends Controller {
 
 		$fp = $gpxFile->fopen('r');
 
-		while ($data = fread($fp, 4096000)) {
-			//$this->logger->info('MEM USAGE '.memory_get_usage(), ['app' => $this->appName]);
-			if (!xml_parse($xml_parser, $data, feof($fp))) {
-				$this->logger->error(
-					'Exception in ' . $gpxFile->getName() . ' parsing at line '
-					  . xml_get_current_line_number($xml_parser) . ' : '
-					  . xml_error_string(xml_get_error_code($xml_parser)),
-					['app' => $this->appName]
-				);
-				return 5;
+		try {
+			while ($data = fread($fp, 4096000)) {
+				//$this->logger->info('MEM USAGE '.memory_get_usage(), ['app' => $this->appName]);
+				if (!xml_parse($xml_parser, $data, feof($fp))) {
+					$this->logger->error(
+						'Exception in ' . $gpxFile->getName() . ' parsing at line '
+						  . xml_get_current_line_number($xml_parser) . ' : '
+						  . xml_error_string(xml_get_error_code($xml_parser)),
+						['app' => $this->appName]
+					);
+					return 5;
+				}
 			}
+		} finally {
+			// the handle holds a shared lock on the file, it has to be released on any failure
+			fclose($fp);
 		}
-		fclose($fp);
 		if ($this->trackIndex === 1) {
 			return 6;
 		}
@@ -2481,18 +2493,22 @@ class OldPageController extends Controller {
 
 		$fp = $kmlFile->fopen('r');
 
-		while ($data = fread($fp, 4096000)) {
-			if (!xml_parse($xml_parser, $data, feof($fp))) {
-				$this->logger->error(
-					'Exception in ' . $kmlFile->getName() . ' parsing at line '
-					  . xml_get_current_line_number($xml_parser) . ' : '
-					  . xml_error_string(xml_get_error_code($xml_parser)),
-					['app' => $this->appName]
-				);
-				return 5;
+		try {
+			while ($data = fread($fp, 4096000)) {
+				if (!xml_parse($xml_parser, $data, feof($fp))) {
+					$this->logger->error(
+						'Exception in ' . $kmlFile->getName() . ' parsing at line '
+						  . xml_get_current_line_number($xml_parser) . ' : '
+						  . xml_error_string(xml_get_error_code($xml_parser)),
+						['app' => $this->appName]
+					);
+					return 5;
+				}
 			}
+		} finally {
+			// the handle holds a shared lock on the file, it has to be released on any failure
+			fclose($fp);
 		}
-		fclose($fp);
 		if ($this->trackIndex === 1) {
 			return 6;
 		}
@@ -3511,6 +3527,13 @@ class OldPageController extends Controller {
 					$dbdeviceid = $row['id'];
 				}
 				$res->closeCursor();
+			}
+
+			// the imported points count against the point quota of the user,
+			// like the ones logged by a device
+			$sessionInfo = $this->getSessionInfo($token);
+			if (!$this->quotaService->checkQuota((int)$dbdeviceid, (string)$this->userId, $devicename, (string)$sessionInfo['name'], count($points))) {
+				throw new QuotaExceededException();
 			}
 
 			$valuesStrings = [];

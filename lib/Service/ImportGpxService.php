@@ -13,6 +13,8 @@ use OCA\PhoneTrack\Db\Device;
 use OCA\PhoneTrack\Db\DeviceMapper;
 use OCA\PhoneTrack\Db\Point;
 use OCA\PhoneTrack\Db\PointMapper;
+use OCA\PhoneTrack\Db\Session;
+use OCA\PhoneTrack\Exceptions\QuotaExceededException;
 use OCP\Files\File;
 use OCP\IDBConnection;
 use Psr\Log\LoggerInterface;
@@ -20,8 +22,7 @@ use XMLParser;
 
 class ImportGpxService {
 
-	private int $sessionId;
-	private string $sessionToken;
+	private Session $session;
 	private int $trackIndex;
 	private string $currentXmlTag;
 	private int $pointIndex;
@@ -35,12 +36,15 @@ class ImportGpxService {
 		private IDBConnection $db,
 		private PointMapper $pointMapper,
 		private DeviceMapper $deviceMapper,
+		private QuotaService $quotaService,
 	) {
 	}
 
-	public function importGpx(File $gpxFile, int $sessionId, string $sessionToken): void {
-		$this->sessionId = $sessionId;
-		$this->sessionToken = $sessionToken;
+	/**
+	 * @throws QuotaExceededException When the quota is reached and the session owner blocks new points
+	 */
+	public function importGpx(File $gpxFile, Session $session): void {
+		$this->session = $session;
 		$this->trackIndex = 1;
 		$xmlParser = xml_parser_create();
 		xml_set_element_handler($xmlParser, [$this, 'gpxStartElement'], [$this, 'gpxEndElement']);
@@ -48,22 +52,26 @@ class ImportGpxService {
 
 		$fileDescriptor = $gpxFile->fopen('r');
 
-		while ($data = fread($fileDescriptor, 4096000)) {
-			//$this->logger->info('MEM USAGE '.memory_get_usage(), ['app' => $this->appName]);
-			if (!xml_parse($xmlParser, $data, feof($fileDescriptor))) {
-				$this->logger->error(
-					'Exception in ' . $gpxFile->getName() . ' parsing at line '
-					. xml_get_current_line_number($xmlParser) . ' : '
-					. xml_error_string(xml_get_error_code($xmlParser)),
-				);
-				throw new \Exception(
-					'Error parsing ' . $gpxFile->getName() . ' at line '
-					. xml_get_current_line_number($xmlParser) . ' : '
-					. xml_error_string(xml_get_error_code($xmlParser))
-				);
+		try {
+			while ($data = fread($fileDescriptor, 4096000)) {
+				//$this->logger->info('MEM USAGE '.memory_get_usage(), ['app' => $this->appName]);
+				if (!xml_parse($xmlParser, $data, feof($fileDescriptor))) {
+					$this->logger->error(
+						'Exception in ' . $gpxFile->getName() . ' parsing at line '
+						. xml_get_current_line_number($xmlParser) . ' : '
+						. xml_error_string(xml_get_error_code($xmlParser)),
+					);
+					throw new \Exception(
+						'Error parsing ' . $gpxFile->getName() . ' at line '
+						. xml_get_current_line_number($xmlParser) . ' : '
+						. xml_error_string(xml_get_error_code($xmlParser))
+					);
+				}
 			}
+		} finally {
+			// the handle holds a shared lock on the file, it has to be released on any failure
+			fclose($fileDescriptor);
 		}
-		fclose($fileDescriptor);
 		if ($this->trackIndex === 1) {
 			throw new \Exception('no_device_to_import');
 		}
@@ -74,8 +82,8 @@ class ImportGpxService {
 		$this->tagStack[] = $name;
 		if ($name === 'TRK') {
 			$device = new Device();
-			$device->setSessionId($this->sessionId);
-			$device->setSessionToken($this->sessionToken);
+			$device->setSessionId($this->session->getId());
+			$device->setSessionToken($this->session->getToken());
 			$device->setName('device ' . $this->trackIndex);
 			$this->currentDevice = $this->deviceMapper->insert($device);
 			$this->pointIndex = 1;
@@ -108,7 +116,7 @@ class ImportGpxService {
 		if ($name === 'TRK') {
 			// log last track points
 			if (count($this->currentPointList) > 0) {
-				$this->pointMapper->storePoints($this->currentPointList);
+				$this->storePoints();
 			}
 			$this->trackIndex++;
 			unset($this->currentPointList);
@@ -117,12 +125,29 @@ class ImportGpxService {
 			$this->currentPointList[] = $this->currentPoint;
 			// if we have enough points, we store them and clean the points array
 			if (count($this->currentPointList) >= 1000) {
-				$this->pointMapper->storePoints($this->currentPointList);
+				$this->storePoints();
 				unset($this->currentPointList);
 				$this->currentPointList = [];
 			}
 			$this->pointIndex++;
 		}
+	}
+
+	/**
+	 * The imported points count against the point quota of the session owner
+	 * like the points logged by a device.
+	 *
+	 * @throws QuotaExceededException When the quota is reached and the owner blocks new points
+	 */
+	private function storePoints(): void {
+		$quotaClearance = $this->quotaService->checkQuota(
+			$this->currentDevice->getId(), $this->session->getUser(), $this->currentDevice->getName(),
+			$this->session->getName(), count($this->currentPointList),
+		);
+		if (!$quotaClearance) {
+			throw new QuotaExceededException();
+		}
+		$this->pointMapper->storePoints($this->currentPointList);
 	}
 
 	public function gpxDataElement(XMLParser $parser, string $data): void {

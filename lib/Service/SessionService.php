@@ -1392,7 +1392,7 @@ class SessionService {
 			$this->db->beginTransaction();
 			try {
 				$session = $this->createSession($userId, $sessionName);
-				$this->importGpxService->importGpx($file, $session->getId(), $session->getToken());
+				$this->importGpxService->importGpx($file, $session);
 				$this->db->commit();
 			} catch (\Exception|\Throwable $e) {
 				$this->db->rollBack();

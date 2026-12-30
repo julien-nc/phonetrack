@@ -19,6 +19,7 @@ use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\ShareMapper;
 use OCA\PhoneTrack\Db\TileServerMapper;
 use OCA\PhoneTrack\Service\MapService;
+use OCA\PhoneTrack\Service\QuotaService;
 use OCA\PhoneTrack\Service\SessionService;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
@@ -554,6 +555,7 @@ class PageControllerTest extends TestCase {
 			Server::get(IMailer::class),
 			Server::get(IURLGenerator::class),
 			Server::get(WebhookService::class),
+			Server::get(QuotaService::class),
 			Server::get(ICacheFactory::class),
 			self::USER_1,
 		);

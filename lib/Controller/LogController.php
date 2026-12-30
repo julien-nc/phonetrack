@@ -24,6 +24,7 @@ use OCA\PhoneTrack\Db\ProximMapper;
 use OCA\PhoneTrack\Db\Session;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\ShareMapper;
+use OCA\PhoneTrack\Service\QuotaService;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
 use OCA\PhoneTrack\Service\WebhookService;
@@ -86,6 +87,7 @@ class LogController extends Controller {
 		private IMailer $mailer,
 		private IURLGenerator $url,
 		private WebhookService $webhookService,
+		private QuotaService $quotaService,
 		ICacheFactory $cacheFactory,
 		private ?string $userId,
 	) {
@@ -683,75 +685,6 @@ class LogController extends Controller {
 		}
 	}
 
-	private function checkQuota(int $deviceidToInsert, string $userid, string $devicename, string $sessionname,
-		int $nbPointsToInsert = 1) {
-		$quota = $this->appConfig->getValueInt(Application::APP_ID, 'pointQuota', 0, lazy: true);
-		if ($quota === 0) {
-			return true;
-		}
-
-		// does the user have more points than allowed ?
-		$nbPoints = $this->pointMapper->countPointsPerUser($userid);
-
-		// if there is enough 'space'
-		if ($nbPoints + $nbPointsToInsert <= $quota) {
-			// if we just reached the quota : notify the user
-			if ($nbPoints + $nbPointsToInsert === $quota) {
-				$notification = $this->notificationManager->createNotification();
-
-				$acceptAction = $notification->createAction();
-				$acceptAction->setLabel('accept')
-					->setLink($this->url->linkToRouteAbsolute(Application::APP_ID . '.page.index'), IAction::TYPE_GET);
-
-				$declineAction = $notification->createAction();
-				$declineAction->setLabel('decline')
-					->setLink($this->url->linkToRouteAbsolute(Application::APP_ID . '.page.index'), IAction::TYPE_GET);
-
-				$notification->setApp(Application::APP_ID)
-					->setUser($userid)
-					->setDateTime(new DateTime())
-					->setObject('quotareached', (string)$nbPoints)
-					->setSubject('quota_reached', [$quota, $devicename, $sessionname])
-					->addAction($acceptAction)
-					->addAction($declineAction)
-				;
-
-				$this->notificationManager->notify($notification);
-			}
-
-			return true;
-		}
-
-		// so we need space
-		$nbExceedingPoints = $nbPoints + $nbPointsToInsert - $quota;
-
-		$userChoice = $this->config->getUserValue($userid, Application::APP_ID, 'quotareached', 'block');
-
-		if ($userChoice !== 'block') {
-			if ($userChoice === 'rotatedev') {
-				// delete the most points we can from device
-				// if it's not enough, do global rotate
-				$count = $this->deviceMapper->countPointsPerDevice($deviceidToInsert);
-
-				// delete what we can
-				$nbToDelete = min($count, $nbExceedingPoints);
-				if ($nbToDelete > 0) {
-					$this->pointMapper->deleteFirstPointsOfDevice($deviceidToInsert, $nbToDelete, $this->config->getSystemValue('dbtype'));
-				}
-				// update the space we need after this deletion
-				$nbExceedingPoints = $nbExceedingPoints - $nbToDelete;
-			}
-
-			// if rotateglob
-			// or if rotatedev was not enough to free the space we need
-			if ($userChoice === 'rotateglob' || $nbExceedingPoints > 0) {
-				$this->pointMapper->deleteFirstPointsOfUser($userid, $nbExceedingPoints, $this->config->getSystemValue('dbtype'));
-			}
-		}
-
-		return ($userChoice !== 'block');
-	}
-
 	#[NoAdminRequired]
 	public function addPoint2(
 		int $sessionId, int $deviceId, float $lat, float $lon, int $timestamp,
@@ -775,7 +708,7 @@ class LogController extends Controller {
 
 		$this->checkGeoFences($lat, $lon, $device->getId(), $session->getUser(), $device->getName(), $session->getName(), $session->getToken());
 		$this->checkProxims($lat, $lon, $device->getId(), $session->getUser(), $device->getName(), $session->getName(), $session->getToken());
-		$quotaClearance = $this->checkQuota($device->getId(), $session->getUser(), $device->getName(), $session->getName());
+		$quotaClearance = $this->quotaService->checkQuota($device->getId(), $session->getUser(), $device->getName(), $session->getName());
 
 		if (!$quotaClearance) {
 			return new DataResponse(['error' => 'quota_reached'], Http::STATUS_FORBIDDEN);
@@ -1008,7 +941,7 @@ class LogController extends Controller {
 		// geofences, proximity alerts, quota
 		$this->checkGeoFences($lat, $lon, $device->getId(), $session->getUser(), $humanReadableDeviceName, $session->getName(), $session->getToken());
 		$this->checkProxims($lat, $lon, $device->getId(), $session->getUser(), $humanReadableDeviceName, $session->getName(), $session->getToken());
-		$quotaClearance = $this->checkQuota($device->getId(), $session->getUser(), $humanReadableDeviceName, $session->getName());
+		$quotaClearance = $this->quotaService->checkQuota($device->getId(), $session->getUser(), $humanReadableDeviceName, $session->getName());
 
 		if (!$quotaClearance) {
 			$result['done'] = 2;
@@ -1217,7 +1150,7 @@ class LogController extends Controller {
 
 		// check quota once before inserting anything
 		// it will delete points to make room if needed
-		$quotaClearance = $this->checkQuota($device->getId(), $session->getUser(), $humanReadableDeviceName, $session->getName(), count($points));
+		$quotaClearance = $this->quotaService->checkQuota($device->getId(), $session->getUser(), $humanReadableDeviceName, $session->getName(), count($points));
 
 		if (!$quotaClearance) {
 			$result['done'] = 2;

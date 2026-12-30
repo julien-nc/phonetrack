@@ -19,6 +19,7 @@ use OCA\PhoneTrack\Db\Proxim;
 use OCA\PhoneTrack\Db\ProximMapper;
 use OCA\PhoneTrack\Db\SessionMapper;
 use OCA\PhoneTrack\Db\ShareMapper;
+use OCA\PhoneTrack\Service\QuotaService;
 use OCA\PhoneTrack\Service\ToolsService;
 use OCA\PhoneTrack\Service\UnitsService;
 use OCA\PhoneTrack\Service\WebhookService;
@@ -93,6 +94,7 @@ class LogControllerTest extends TestCase {
 			$this->createMock(IMailer::class),
 			$this->createMock(IURLGenerator::class),
 			$this->createMock(WebhookService::class),
+			$this->createMock(QuotaService::class),
 			$this->createMock(ICacheFactory::class),
 			'testuser',
 		);
