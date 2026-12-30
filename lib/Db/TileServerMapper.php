@@ -79,28 +79,45 @@ class TileServerMapper extends QBMapper {
 
 	/**
 	 * Tile server attributions are rendered as HTML by the map libraries.
-	 * Only a small set of harmless tags and a safe href are kept.
+	 * The value is rebuilt from scratch: the text is escaped, only a small
+	 * set of harmless inline tags is kept and those tags are emitted without
+	 * their attributes, except an http(s) href on anchors. strip_tags() keeps
+	 * every attribute of the tags it allows, so filtering the result is not
+	 * enough, an event handler on any allowed tag would survive.
 	 */
 	public static function sanitizeAttribution(?string $html): ?string {
 		if ($html === null || $html === '') {
 			return $html;
 		}
 		$stripped = strip_tags($html, '<a><br><b><strong><em><i>');
-		// on anchors, keep only an http(s) href attribute
-		$stripped = preg_replace_callback(
-			'/<a\s([^>]*)>/i',
-			static function (array $matches): string {
-				if (preg_match('/href\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $matches[1], $m) === 1) {
-					$url = ($m[1] !== '') ? $m[1] : $m[2];
-					if (preg_match('/^https?:\/\//i', $url) === 1) {
-						return '<a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">';
-					}
-				}
-				return '<a>';
-			},
-			$stripped,
-		);
-		return $stripped;
+		$result = '';
+		$offset = 0;
+		if (preg_match_all('/<(\/?)(a|br|b|strong|em|i)(?=[\s\/>])[^>]*>/i', $stripped, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE) > 0) {
+			foreach ($matches as $match) {
+				$result .= self::escapeAttributionText(substr($stripped, $offset, $match[0][1] - $offset));
+				$result .= self::buildAttributionTag($match[1][0] === '/', strtolower($match[2][0]), $match[0][0]);
+				$offset = $match[0][1] + strlen($match[0][0]);
+			}
+		}
+		return $result . self::escapeAttributionText(substr($stripped, $offset));
+	}
+
+	private static function escapeAttributionText(string $text): string {
+		// attributions commonly use entities such as &copy;, keep the valid ones
+		return htmlspecialchars($text, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+	}
+
+	private static function buildAttributionTag(bool $isClosingTag, string $tag, string $source): string {
+		if ($isClosingTag) {
+			return '</' . $tag . '>';
+		}
+		if ($tag === 'a' && preg_match('/href\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $source, $m) === 1) {
+			$url = $m[1] !== '' ? $m[1] : ($m[2] ?? '');
+			if (preg_match('/^https?:\/\//i', $url) === 1) {
+				return '<a href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '">';
+			}
+		}
+		return '<' . $tag . '>';
 	}
 
 	/**
