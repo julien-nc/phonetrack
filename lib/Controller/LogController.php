@@ -1512,6 +1512,9 @@ class LogController extends Controller {
 	#[PublicPage]
 	#[BruteForceProtection(action: 'PhonetrackLogOverland')]
 	public function logOverland(string $token, array $locations, ?string $devicename = null): JSONResponse {
+		if (count($locations) > PointMapper::MAX_QUERY_RESULTS) {
+			return new JSONResponse(['error' => 'too many locations in one request'], Http::STATUS_BAD_REQUEST);
+		}
 		foreach ($locations as $loc) {
 			if ($loc['type'] === 'Feature' && $loc['geometry']['type'] === 'Point') {
 				$dname = $this->chooseDeviceName($loc['properties']['device_id'] ?? '', $devicename);

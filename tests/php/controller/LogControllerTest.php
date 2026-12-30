@@ -279,4 +279,11 @@ class LogControllerTest extends TestCase {
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertEquals(0, $response->getData()['done']);
 	}
+
+	public function testLogOverlandRejectsTooManyLocations(): void {
+		$locations = array_fill(0, PointMapper::MAX_QUERY_RESULTS + 1, ['type' => 'Feature']);
+		$response = $this->logController->logOverland('sometoken', $locations);
+		$this->assertEquals(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertEquals('too many locations in one request', $response->getData()['error']);
+	}
 }
