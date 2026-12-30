@@ -299,7 +299,9 @@ echo '</ul>' . "\n";
 							<?php
 				if (count($_['usertileservers']) > 0) {
 					foreach ($_['usertileservers'] as $ts) {
-						echo '<li title="' . $ts['url'] . '"';
+						echo '<li title="';
+						p($ts['url']);
+						echo '"';
 						foreach (['servername', 'type', 'url', 'layers', 'version', 'format', 'opacity', 'transparent', 'minzoom', 'maxzoom', 'attribution'] as $field) {
 							if (array_key_exists($field, $ts)) {
 								echo ' ' . $field . '="';
@@ -337,7 +339,9 @@ echo '</ul>' . "\n";
 							<?php
 if (count($_['usermapboxtileservers']) > 0) {
 	foreach ($_['usermapboxtileservers'] as $ts) {
-		echo '<li title="' . $ts['url'] . '"';
+		echo '<li title="';
+		p($ts['url']);
+		echo '"';
 		foreach (['servername', 'type', 'url', 'token', 'attribution'] as $field) {
 			if (array_key_exists($field, $ts)) {
 				echo ' ' . $field . '="';
@@ -382,7 +386,9 @@ if (count($_['usermapboxtileservers']) > 0) {
 							<?php
 if (count($_['useroverlayservers']) > 0) {
 	foreach ($_['useroverlayservers'] as $ts) {
-		echo '<li title="' . $ts['url'] . '"';
+		echo '<li title="';
+		p($ts['url']);
+		echo '"';
 		foreach (['servername', 'type', 'url', 'layers', 'version', 'format', 'opacity', 'transparent', 'minzoom', 'maxzoom', 'attribution'] as $field) {
 			if (array_key_exists($field, $ts)) {
 				echo ' ' . $field . '="';
@@ -427,7 +433,9 @@ if (count($_['useroverlayservers']) > 0) {
 							<?php
 if (count($_['usertileserverswms']) > 0) {
 	foreach ($_['usertileserverswms'] as $ts) {
-		echo '<li title="' . $ts['url'] . '"';
+		echo '<li title="';
+		p($ts['url']);
+		echo '"';
 		foreach (['servername', 'type', 'url', 'layers', 'version', 'format', 'opacity', 'transparent', 'minzoom', 'maxzoom', 'attribution'] as $field) {
 			if (array_key_exists($field, $ts)) {
 				echo ' ' . $field . '="';
@@ -476,7 +484,9 @@ if (count($_['usertileserverswms']) > 0) {
 							<?php
 if (count($_['useroverlayserverswms']) > 0) {
 	foreach ($_['useroverlayserverswms'] as $ts) {
-		echo '<li title="' . $ts['url'] . '"';
+		echo '<li title="';
+		p($ts['url']);
+		echo '"';
 		foreach (['servername', 'type', 'url', 'layers', 'version', 'format', 'opacity', 'transparent', 'minzoom', 'maxzoom', 'attribution'] as $field) {
 			if (array_key_exists($field, $ts)) {
 				echo ' ' . $field . '="';
