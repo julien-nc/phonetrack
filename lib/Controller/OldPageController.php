@@ -228,10 +228,7 @@ class OldPageController extends Controller {
 			$dbuserId = $sessionInfo['user'];
 			$owner = $this->userManager->get($dbuserId);
 			$userNameDisplay = $owner !== null ? $owner->getDisplayName() : $dbuserId;
-			// a sharee only gets view access: no name token, no alert configuration
-			$devices = array_map(static function (array $dev): array {
-				return [$dev[0], $dev[1], $dev[2], $dev[3], null, [], [], $dev[7]];
-			}, $this->sessionService->getDevices($dbSessionToken));
+			$devices = $this->getDevicesForSharee($dbSessionToken);
 			$sessions[] = [$dbname, $dbsharetoken, $userNameDisplay, $devices];
 		}
 
@@ -276,7 +273,6 @@ class OldPageController extends Controller {
 		// sessions shared with current user
 		$sqlGetShares = '
 			SELECT session_token, sharetoken,
-				   *PREFIX*phonetrack_sessions.publicviewtoken AS publicviewtoken,
 				   *PREFIX*phonetrack_sessions.public AS public
 			FROM *PREFIX*phonetrack_shares
 			INNER JOIN *PREFIX*phonetrack_sessions ON *PREFIX*phonetrack_shares.session_token=*PREFIX*phonetrack_sessions.token
@@ -290,13 +286,21 @@ class OldPageController extends Controller {
 			$dbName = $sessionInfo['name'];
 			$dbUser = $sessionInfo['user'];
 			$dbPublic = is_numeric($row['public']) ? intval($row['public']) : 0;
-			$dbPublicViewToken = $row['publicviewtoken'];
-			$devices = $this->sessionService->getDevices($dbSessionToken);
-			$sessions[] = [$dbName, $dbShareToken, $dbPublicViewToken, $devices, $dbPublic, $dbUser];
+			// the public view token is a credential of the session owner,
+			// a sharee must go through the share token
+			$sessions[] = [$dbName, $dbShareToken, '', $this->getDevicesForSharee($dbSessionToken), $dbPublic, $dbUser];
 		}
 		$res->closeCursor();
 
 		return new DataResponse($sessions);
+	}
+
+	/**
+	 * A sharee only gets view access: no device name token, no alert configuration
+	 */
+	private function getDevicesForSharee(string $sessionToken): array {
+		return array_map(static fn (array $dev): array => [$dev[0], $dev[1], $dev[2], $dev[3], null, [], [], $dev[7]],
+			$this->sessionService->getDevices($sessionToken));
 	}
 
 	private function getSessionInfo(string $sessionId): array {

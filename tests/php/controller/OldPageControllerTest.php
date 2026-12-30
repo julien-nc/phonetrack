@@ -2656,6 +2656,53 @@ class OldPageControllerTest extends TestCase {
 		$this->assertGreaterThan(0, count($data['sessions'][$token]));
 	}
 
+	public function testAPIGetSessionsDoesNotLeakOwnerCredentialsToSharee(): void {
+		$resp = $this->pageController->createSession('sessionSharedApi');
+		$data = $resp->getData();
+		$token = $data['token'];
+		$this->testSessionToken = $token;
+		$publicViewToken = $data['publicviewtoken'];
+
+		$timestamp = (new \DateTime())->getTimestamp();
+		$resp = $this->logController->addPoint($token, 'sharedDev', 1.0, 2.0, null, $timestamp, null, null, null, 'test', null, null);
+		$this->assertEquals(1, $resp->getData()['done']);
+		$deviceId = (int)$resp->getData()['deviceid'];
+
+		// a reserved name and an alert configuration belong to the owner
+		$resp = $this->pageController->addNameReservation($token, 'sharedDev');
+		$this->assertEquals(1, $resp->getData()['done']);
+		$nameToken = $resp->getData()['nametoken'];
+		$resp = $this->pageController->addGeofence($token, $deviceId, 'fence', 1, 2, 3, 4, '', '', 0, 0, 1, 'someone@example.com', 0);
+		$this->assertEquals(1, $resp->getData()['done']);
+
+		$resp = $this->pageController->addUserShare($token, 'test2');
+		$this->assertEquals(1, $resp->getData()['done']);
+		$shareToken = Server::get(ShareMapper::class)->findBySessionTokenAndUser('test2', $token)->getSharetoken();
+
+		$findSession = static fn (array $sessions, string $token): array => array_values(array_filter($sessions, static fn (array $s) => $s[1] === $token));
+		$findDevice = static fn (array $devices, int $deviceId): array => array_values(array_filter($devices, static fn (array $d) => (int)$d[0] === $deviceId));
+
+		// the sharee gets the session without the owner's credentials and alert settings
+		$shared = $findSession($this->pageController2->APIgetSessions()->getData(), $shareToken);
+		$this->assertCount(1, $shared);
+		$this->assertSame('', $shared[0][2]);
+		$this->assertNotContains($publicViewToken, $shared[0]);
+		$sharedDevice = $findDevice($shared[0][3], $deviceId);
+		$this->assertCount(1, $sharedDevice);
+		$this->assertNull($sharedDevice[0][4]);
+		$this->assertSame([], $sharedDevice[0][5]);
+		$this->assertSame([], $sharedDevice[0][6]);
+
+		// the owner still gets everything
+		$owned = $findSession($this->pageController->APIgetSessions()->getData(), $token);
+		$this->assertCount(1, $owned);
+		$this->assertSame($publicViewToken, $owned[0][2]);
+		$ownedDevice = $findDevice($owned[0][3], $deviceId);
+		$this->assertCount(1, $ownedDevice);
+		$this->assertSame($nameToken, $ownedDevice[0][4]);
+		$this->assertCount(1, $ownedDevice[0][5]);
+	}
+
 	public function testExportDoesNotExportSessionsOfOtherUsers(): void {
 		$resp = $this->pageController->createSession('sessionExportForeign');
 		$data = $resp->getData();
