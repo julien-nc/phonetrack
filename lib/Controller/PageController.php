@@ -53,6 +53,9 @@ use stdClass;
 
 class PageController extends Controller {
 
+	private const DEFAULT_REFRESH_DURATION = 125;
+	private const MAX_REFRESH_DURATION = 86400;
+
 	public function __construct(
 		string $appName,
 		IRequest $request,
@@ -710,8 +713,25 @@ class PageController extends Controller {
 		$newPublicShare->setLastposonly(0);
 		$newPublicShare->setGeofencify(0);
 		$newPublicShare->setFilters(json_encode($filters));
+		$newPublicShare->setRefreshDuration($this->getPublicShareDefaultRefreshDuration());
 		$newPublicShare = $this->publicShareMapper->insert($newPublicShare);
 		return new DataResponse($newPublicShare->jsonSerialize());
+	}
+
+	/**
+	 * The refresh interval a new share link starts with is the one the owner
+	 * currently uses; 0 (owner disabled their own auto refresh) would disable
+	 * the loop for every visitor, so fall back to the default in that case.
+	 */
+	private function getPublicShareDefaultRefreshDuration(): int {
+		$settings = $this->toolsService->getOptionsValues($this->userId);
+		$refreshDuration = isset($settings['refresh_duration'])
+			? (int)$settings['refresh_duration']
+			: self::DEFAULT_REFRESH_DURATION;
+		if ($refreshDuration < 1 || $refreshDuration > self::MAX_REFRESH_DURATION) {
+			$refreshDuration = self::DEFAULT_REFRESH_DURATION;
+		}
+		return $refreshDuration;
 	}
 
 	/**
@@ -722,13 +742,14 @@ class PageController extends Controller {
 	 * @param string|null $devicename
 	 * @param bool|null $lastposonly
 	 * @param bool|null $geofencify
+	 * @param int|null $refreshDuration auto-refresh interval in seconds, 0 disables the loop
 	 * @return DataResponse
 	 * @throws Exception
 	 */
 	#[NoAdminRequired]
 	public function updatePublicShare(int $sessionId, int $pubShareId,
 		?string $label = null, ?string $filters = null, ?string $devicename = null,
-		?bool $lastposonly = null, ?bool $geofencify = null,
+		?bool $lastposonly = null, ?bool $geofencify = null, ?int $refreshDuration = null,
 	): DataResponse {
 		// check if session exists
 		try {
@@ -753,6 +774,12 @@ class PageController extends Controller {
 		}
 		if ($geofencify !== null) {
 			$publicShare->setGeofencify($geofencify ? 1 : 0);
+		}
+		if ($refreshDuration !== null) {
+			if ($refreshDuration < 0 || $refreshDuration > self::MAX_REFRESH_DURATION) {
+				return new DataResponse(['error' => 'invalid_refresh_duration'], Http::STATUS_BAD_REQUEST);
+			}
+			$publicShare->setRefreshDuration($refreshDuration);
 		}
 		$updatedPublicShare = $this->publicShareMapper->update($publicShare);
 		return new DataResponse($updatedPublicShare);

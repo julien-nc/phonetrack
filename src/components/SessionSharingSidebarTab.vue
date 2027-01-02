@@ -92,6 +92,25 @@
 						@uncheck="updatePublicShare(access.id, 'geofencify', false)">
 						{{ t('phonetrack', 'Simplify positions to nearest geofencing zone center') }}
 					</NcActionCheckbox>
+					<NcActionCheckbox
+						:modelValue="getShareRefreshDuration(access) > 0"
+						@check="onShareRefreshToggled(access, true)"
+						@uncheck="onShareRefreshToggled(access, false)">
+						{{ t('phonetrack', 'Automatic refresh') }}
+					</NcActionCheckbox>
+					<NcActionInput
+						v-if="getShareRefreshDuration(access) > 0"
+						type="number"
+						min="1"
+						:max="86400"
+						:modelValue="getShareRefreshDuration(access)"
+						:label="t('phonetrack', 'Refresh every N seconds')"
+						:showTrailingButton="false"
+						@submit="updatePublicShare(access.id, 'refresh_duration', getShareRefreshDurationInputValue($event))">
+						<template #icon>
+							<UpdateIcon :size="20" />
+						</template>
+					</NcActionInput>
 					<NcActionSeparator />
 					<NcActionButton
 						:closeAfterClick="true"
@@ -260,6 +279,7 @@ import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import CellphoneIcon from 'vue-material-design-icons/Cellphone.vue'
 import FilterIcon from 'vue-material-design-icons/Filter.vue'
 import LockResetIcon from 'vue-material-design-icons/LockReset.vue'
+import UpdateIcon from 'vue-material-design-icons/Update.vue'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
@@ -298,6 +318,7 @@ export default {
 		CellphoneIcon,
 		FilterIcon,
 		LockResetIcon,
+		UpdateIcon,
 		TrashCanOutlineIcon,
 		NcActionButton,
 		NcActionSeparator,
@@ -456,10 +477,34 @@ export default {
 			}
 		},
 
+		getShareRefreshDuration(access) {
+			const duration = parseInt(access.refresh_duration)
+			return isNaN(duration) ? 125 : duration
+		},
+
+		onShareRefreshToggled(access, enabled) {
+			// when enabling a link whose interval was never set, start from the default
+			const duration = enabled
+				? (this.getShareRefreshDuration(access) > 0 ? this.getShareRefreshDuration(access) : 125)
+				: 0
+			this.updatePublicShare(access.id, 'refresh_duration', duration)
+		},
+
+		getShareRefreshDurationInputValue(e) {
+			const duration = parseInt(e.target[0].value)
+			if (isNaN(duration) || duration < 1) {
+				return 125
+			}
+			return Math.min(duration, 86400)
+		},
+
 		updatePublicShare(publicShareId, key, value) {
 			console.debug('updatePublicShare', publicShareId, key, value)
+			// the backend matches request params by exact argument name,
+			// snake_case state keys are sent as camelCase request params
+			const requestParam = key.replace(/_([a-z])/g, (m, c) => c.toUpperCase())
 			const req = {
-				[key]: value,
+				[requestParam]: value,
 			}
 			const url = generateUrl('/apps/phonetrack/session/' + this.session.id + '/pub-share/' + publicShareId)
 			axios.put(url, req).then((response) => {

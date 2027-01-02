@@ -30,6 +30,8 @@ use OCP\DB\Types;
  * @method \void setLastposonly(int $lastposonly)
  * @method \int getGeofencify()
  * @method \void setGeofencify(int $geofencify)
+ * @method \int getRefreshDuration()
+ * @method \void setRefreshDuration(int $refreshDuration)
  */
 class PublicShare extends Entity implements \JsonSerializable {
 
@@ -41,6 +43,7 @@ class PublicShare extends Entity implements \JsonSerializable {
 	protected $devicename;
 	protected $lastposonly;
 	protected $geofencify;
+	protected $refreshDuration;
 
 	public function __construct() {
 		$this->addType('sessionId', Types::INTEGER);
@@ -51,6 +54,7 @@ class PublicShare extends Entity implements \JsonSerializable {
 		$this->addType('devicename', Types::STRING);
 		$this->addType('lastposonly', Types::INTEGER);
 		$this->addType('geofencify', Types::INTEGER);
+		$this->addType('refreshDuration', Types::INTEGER);
 	}
 
 	#[\ReturnTypeWillChange]
@@ -65,6 +69,7 @@ class PublicShare extends Entity implements \JsonSerializable {
 			'devicename' => $this->getDevicename(),
 			'lastposonly' => $this->getLastposonly() !== 0,
 			'geofencify' => $this->getGeofencify() !== 0,
+			'refresh_duration' => $this->getRefreshDuration(),
 		];
 	}
 }

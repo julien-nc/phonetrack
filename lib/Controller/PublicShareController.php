@@ -105,7 +105,8 @@ class PublicShareController extends Controller {
 			// public visitors fall back to the public elevation tiles
 			'terrain_tile_server' => '',
 			'app_version' => $this->appConfig->getValueString(Application::APP_ID, 'installed_version'),
-			'refresh_duration' => 125,
+			// the per-link refresh interval, 0 means the owner disabled the auto refresh loop for this link
+			'refresh_duration' => $share !== null ? $share->getRefreshDuration() : 125,
 			'extra_tile_servers' => $extraTileServers,
 			// public visitors get the share owner's unit as their initial unit
 			'distance_unit' => $this->unitsService->getDistanceUnit($session->getUser()),

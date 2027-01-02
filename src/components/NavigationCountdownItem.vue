@@ -15,13 +15,16 @@
 			<UpdateIcon v-else :size="20" />
 		</template>
 		<template #counter>
-			<DurationCountdown :duration="duration"
+			<DurationCountdown
+				v-if="loopEnabled"
+				:duration="duration"
 				:loop="true"
 				:paused="countdownPaused"
 				@finish="onCountdownFinish" />
 		</template>
 		<template #actions>
 			<NcActionButton
+				v-if="loopEnabled"
 				@click="countdownPaused = !countdownPaused">
 				<template #icon>
 					<PauseIcon v-if="!countdownPaused" :size="20" />
@@ -30,6 +33,7 @@
 				{{ countdownPaused ? t('phonetrack', 'Resume') : t('phonetrack', 'Pause') }}
 			</NcActionButton>
 			<NcActionInput
+				v-if="loopEnabled"
 				type="number"
 				:modelValue="settings.refresh_duration ?? 125"
 				:label="t('phonetrack', 'Refresh every N seconds')"
@@ -74,6 +78,8 @@ export default {
 		PlayOutlineIcon,
 	},
 
+	inject: ['isPublicPage'],
+
 	props: {
 		settings: {
 			type: Object,
@@ -94,6 +100,10 @@ export default {
 	},
 
 	computed: {
+		// on public pages, the share owner can disable the auto refresh loop per share link
+		loopEnabled() {
+			return !this.isPublicPage || getNumericSetting(this.settings, 'refresh_duration', 125) > 0
+		},
 	},
 
 	watch: {

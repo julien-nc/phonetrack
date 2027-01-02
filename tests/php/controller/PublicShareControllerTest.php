@@ -343,6 +343,33 @@ class PublicShareControllerTest extends TestCase {
 		$this->assertEquals('imperial', $state['settings']['distance_unit']);
 	}
 
+	public function testIndexProvidesShareRefreshDuration(): void {
+		[$session, $device] = $this->createSessionWithDevice('pubshare-refresh-duration-test');
+		$share = $this->createShare($session, [], refreshDuration: 30);
+
+		$state = $this->getPublicIndexState($share->getSharetoken());
+
+		$this->assertEquals(30, $state['settings']['refresh_duration']);
+	}
+
+	public function testIndexProvidesZeroRefreshDurationWhenShareLoopIsDisabled(): void {
+		[$session, $device] = $this->createSessionWithDevice('pubshare-refresh-disabled-test');
+		$share = $this->createShare($session, [], refreshDuration: 0);
+
+		$state = $this->getPublicIndexState($share->getSharetoken());
+
+		$this->assertEquals(0, $state['settings']['refresh_duration']);
+	}
+
+	public function testIndexProvidesDefaultRefreshDurationForSessionPublicViewToken(): void {
+		[$session, $device] = $this->createSessionWithDevice('pubshare-refresh-default-test');
+		$this->setSessionPublic($session, true);
+
+		$state = $this->getPublicIndexState($session->getPublicviewtoken());
+
+		$this->assertEquals(125, $state['settings']['refresh_duration']);
+	}
+
 	public function testIndexWithDeviceRestrictedShareOnlyProvidesThatDevice(): void {
 		[$session, $device1] = $this->createSessionWithDevice('pubshare-device-restriction-index-test');
 		$device2 = $this->addDeviceToSession($session, 'dev2');
@@ -558,7 +585,7 @@ class PublicShareControllerTest extends TestCase {
 		return $this->deviceMapper->insert($device);
 	}
 
-	private function createShare(Session $session, array $filters, int $lastposonly = 0, ?string $devicename = null, int $geofencify = 0): PublicShare {
+	private function createShare(Session $session, array $filters, int $lastposonly = 0, ?string $devicename = null, int $geofencify = 0, int $refreshDuration = 125): PublicShare {
 		$share = new PublicShare();
 		$share->setSessionId($session->getId());
 		$share->setSessionToken($session->getToken());
@@ -567,6 +594,7 @@ class PublicShareControllerTest extends TestCase {
 		$share->setLastposonly($lastposonly);
 		$share->setGeofencify($geofencify);
 		$share->setDevicename($devicename);
+		$share->setRefreshDuration($refreshDuration);
 		return $this->publicShareMapper->insert($share);
 	}
 

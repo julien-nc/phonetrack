@@ -360,6 +360,85 @@ class PageControllerTest extends TestCase {
 		$this->assertEquals(['lasthours' => 3, 'timestampmin' => 100], json_decode($stored->getFilters(), true));
 	}
 
+	public function testCreatePublicShareSeedsRefreshDurationFromUserSetting(): void {
+		$config = Server::get(IConfig::class);
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'refresh_duration', '30');
+
+		try {
+			$session = $this->pageController->createSession('public-share-refresh-seed-test')->getData();
+			$response = $this->pageController->createPublicShare($session['id']);
+
+			$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+			$stored = $this->publicShareMapper->findById($response->getData()['id']);
+			$this->assertEquals(30, $stored->getRefreshDuration());
+		} finally {
+			$config->deleteUserValue(self::USER_1, Application::APP_ID, 'refresh_duration');
+		}
+	}
+
+	public function testCreatePublicShareSeedsDefaultRefreshDurationWithoutUserSetting(): void {
+		$session = $this->pageController->createSession('public-share-refresh-default-test')->getData();
+		$response = $this->pageController->createPublicShare($session['id']);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$stored = $this->publicShareMapper->findById($response->getData()['id']);
+		$this->assertEquals(125, $stored->getRefreshDuration());
+	}
+
+	public function testCreatePublicShareSeedsDefaultRefreshDurationWhenUserDisabledLoop(): void {
+		$config = Server::get(IConfig::class);
+		$config->setUserValue(self::USER_1, Application::APP_ID, 'refresh_duration', '0');
+
+		try {
+			$session = $this->pageController->createSession('public-share-refresh-disabled-test')->getData();
+			$response = $this->pageController->createPublicShare($session['id']);
+
+			$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+			$stored = $this->publicShareMapper->findById($response->getData()['id']);
+			$this->assertEquals(125, $stored->getRefreshDuration());
+		} finally {
+			$config->deleteUserValue(self::USER_1, Application::APP_ID, 'refresh_duration');
+		}
+	}
+
+	public function testUpdatePublicShareRefreshDuration(): void {
+		$session = $this->pageController->createSession('public-share-refresh-update-test')->getData();
+		$share = $this->pageController->createPublicShare($session['id'])->getData();
+
+		$response = $this->pageController->updatePublicShare(
+			$session['id'], $share['id'], refreshDuration: 30,
+		);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$stored = $this->publicShareMapper->findById($share['id']);
+		$this->assertEquals(30, $stored->getRefreshDuration());
+
+		// 0 disables the auto refresh loop
+		$response = $this->pageController->updatePublicShare(
+			$session['id'], $share['id'], refreshDuration: 0,
+		);
+
+		$this->assertEquals(Http::STATUS_OK, $response->getStatus());
+		$stored = $this->publicShareMapper->findById($share['id']);
+		$this->assertEquals(0, $stored->getRefreshDuration());
+	}
+
+	public function testUpdatePublicShareRefreshDurationRejectsInvalidValues(): void {
+		$session = $this->pageController->createSession('public-share-refresh-invalid-test')->getData();
+		$share = $this->pageController->createPublicShare($session['id'])->getData();
+
+		foreach ([-1, 86401] as $invalidDuration) {
+			$response = $this->pageController->updatePublicShare(
+				$session['id'], $share['id'], refreshDuration: $invalidDuration,
+			);
+
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $response->getStatus());
+			$this->assertEquals('invalid_refresh_duration', $response->getData()['error']);
+			$stored = $this->publicShareMapper->findById($share['id']);
+			$this->assertNotEquals($invalidDuration, $stored->getRefreshDuration());
+		}
+	}
+
 	public function testCreateSessionGeneratesStrongTokens(): void {
 		$session = $this->pageController->createSession('token-strength-test')->getData();
 

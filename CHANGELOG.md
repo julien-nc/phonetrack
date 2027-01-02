@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 1.9.2 – 2027-01-02
+
+### Added
+
+- Let the share owner configure the automatic refresh of each public share link: a per-link interval seeded with the refresh frequency currently used by the owner when the link is created, and a per-link toggle to disable the auto refresh loop entirely; visitors landing on a link with the loop disabled get no countdown and can still refresh manually @julien-nc
+
 ## 1.9.1 – 2026-12-28
 
 ### Fixed
